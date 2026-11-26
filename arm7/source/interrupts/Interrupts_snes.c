@@ -51,6 +51,7 @@ __attribute__((optimize("O0")))
 __attribute__ ((optnone))
 #endif
 void Timer2handlerUser(){
+	apuTimer2Ticks++;
 	if(SPC_disable == false){
 		#if AUDIO_DIAG
 		diagTimer2Count++;
@@ -124,15 +125,22 @@ void VblankUser(){
 	#if AUDIO_DIAG
 	{
 		static int diagFrames = 0;
-		static uint32 lastApuExecCount = 0;
+		static uint32 lastUnitsRun = 0;
+		static uint32 lastUnitsDropped = 0;
 		static uint32 lastTimer2Count = 0;
 		if(++diagFrames >= 60){
-			uint32 apuExecCount = diagApuExecCount;
+			uint32 unitsRun = diagApuUnitsRun;
+			uint32 unitsDropped = diagApuUnitsDropped;
 			uint32 timer2Count = diagTimer2Count;
-			SNEMULDS_IPC->diagApuExecPerSec = apuExecCount - lastApuExecCount;
+			uint32 unitsPerMs = (APU_UNITS_PER_SAMPLE * MIXRATE) / 1000;
+			SNEMULDS_IPC->diagApuSpeedPercent = (unitsRun - lastUnitsRun) / ((unitsPerMs * 1000) / 100);
+			SNEMULDS_IPC->diagApuLagMs = diagApuMaxBacklog / unitsPerMs;
+			SNEMULDS_IPC->diagApuDropMs = (unitsDropped - lastUnitsDropped) / unitsPerMs;
 			SNEMULDS_IPC->diagTimer2PerSec = timer2Count - lastTimer2Count;
 			SNEMULDS_IPC->diagSequence++;
-			lastApuExecCount = apuExecCount;
+			diagApuMaxBacklog = 0;
+			lastUnitsRun = unitsRun;
+			lastUnitsDropped = unitsDropped;
 			lastTimer2Count = timer2Count;
 			diagFrames = 0;
 		}

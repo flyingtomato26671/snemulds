@@ -41,7 +41,9 @@ struct sIPCSharedTGDSSpecific{
 	char snesHeaderName[22];
 	
 	//Audio diagnostics (see AUDIO_DIAG): ARM7 writes, ARM9 prints. Values are per 60 VBlanks (~1 second)
-	volatile uint32 diagApuExecPerSec;	//ApuExecute() calls
+	volatile uint32 diagApuSpeedPercent;	//SPC700 budget executed, % of target (v0.9 mode)
+	volatile uint32 diagApuLagMs;		//max SPC700 backlog seen
+	volatile uint32 diagApuDropMs;		//SPC700 time discarded due to the backlog limit
 	volatile uint32 diagTimer2PerSec;	//Timer2 (audio mixer) IRQs
 	volatile uint32 diagSequence;		//incremented on every new sample
 };

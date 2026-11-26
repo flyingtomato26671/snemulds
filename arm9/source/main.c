@@ -964,7 +964,7 @@ int main(int argc, char ** argv){
 				lastDiagSequence = diagSequence;
 				int oldPrintfy = GUI.printfy;
 				GUI.printfy = 33;	//below the "SRAM written" line
-				GUI_printf("APU/s:%d T2/s:%d    ", (int)SNEMULDS_IPC->diagApuExecPerSec, (int)SNEMULDS_IPC->diagTimer2PerSec);
+				GUI_printf("SPC:%d%% LAG:%dms DROP:%dms T2:%d    ", (int)SNEMULDS_IPC->diagApuSpeedPercent, (int)SNEMULDS_IPC->diagApuLagMs, (int)SNEMULDS_IPC->diagApuDropMs, (int)SNEMULDS_IPC->diagTimer2PerSec);
 				GUI.printfy = oldPrintfy;
 			}
 		}
