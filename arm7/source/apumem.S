@@ -122,9 +122,11 @@ MemReadCounterSPCv10:
 	ldmfd sp!, {r0-r3,r12,lr}
 
 noHack:
-	@ Reset the counter
+	@ Read and reset the counter in one atomic bus operation, so a Timer2 IRQ
+	@ can't increment it between the read and the reset (the tick would be lost)
     mov r1, #0
-    strb r1, [APU_RAMBASE, r12]
+    add r2, APU_RAMBASE, r12
+    swpb r0, r1, [r2]
 	ldmfd sp!, {r1,lr}
 	bx lr
 	
@@ -142,9 +144,13 @@ MemReadCounterSPCv9:
 
     ldmfd sp!, {r12}
 
-    @ Reset the counter
-    mov r2, #0
-    strb r2, [APU_RAMBASE, r12]
+    @ Read and reset the counter in one atomic bus operation. Timer2 IRQ may have
+    @ incremented it since the initial read (e.g. during ApuReadCounter), so the
+    @ value returned to the SPC700 is the one obtained here.
+    mov r1, #0
+    add r2, APU_RAMBASE, r12
+    swpb r0, r1, [r2]
+    str r0, [sp]                @ overwrite saved r0 (the return value)
 	ldmfd sp!, {r0-r3,lr}
     bx lr
 
