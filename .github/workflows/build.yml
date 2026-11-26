@@ -1,0 +1,41 @@
+name: Build SnemulDS
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential autoconf automake libtool p7zip-full
+
+      - name: Build TGDS 1.65 toolchain and SnemulDS
+        run: |
+          export WORK="$RUNNER_TEMP/tgds" LOGS="$RUNNER_TEMP/logs"
+          bash .github/scripts/build-snemulds.sh
+
+      - name: Upload NDS / DSi binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: SnemulDS-${{ github.sha }}
+          path: release/
+          if-no-files-found: error
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-logs
+          path: ${{ runner.temp }}/logs/
+          if-no-files-found: ignore
