@@ -52,6 +52,9 @@ __attribute__ ((optnone))
 #endif
 void Timer2handlerUser(){
 	if(SPC_disable == false){
+		#if AUDIO_DIAG
+		diagTimer2Count++;
+		#endif
 		soundCursor = MIXBUFSIZE - soundCursor;
 		s16 * leftOutputChannel = (s16 *)&(playBuffer[MIXBUFSIZE - soundCursor]);
 		s16 * rightOutputChannel = leftOutputChannel + (MIXBUFSIZE << 1);
@@ -116,6 +119,24 @@ void VblankUser(){
 		TIMER2_CR = TIMER_DIV_64 | TIMER_ENABLE;
 		TIMER3_DATA = 0;
 		TIMER3_CR = TIMER_CASCADE | TIMER_ENABLE;
+	#endif
+	
+	#if AUDIO_DIAG
+	{
+		static int diagFrames = 0;
+		static uint32 lastApuExecCount = 0;
+		static uint32 lastTimer2Count = 0;
+		if(++diagFrames >= 60){
+			uint32 apuExecCount = diagApuExecCount;
+			uint32 timer2Count = diagTimer2Count;
+			SNEMULDS_IPC->diagApuExecPerSec = apuExecCount - lastApuExecCount;
+			SNEMULDS_IPC->diagTimer2PerSec = timer2Count - lastTimer2Count;
+			SNEMULDS_IPC->diagSequence++;
+			lastApuExecCount = apuExecCount;
+			lastTimer2Count = timer2Count;
+			diagFrames = 0;
+		}
+	}
 	#endif
 	
 	//Count 10 seconds

@@ -18,6 +18,8 @@ extern bool SPC_disable;
 extern void SetupSoundSPC();
 extern void StopSoundSPC();
 extern int PocketSPCVersion;
+extern volatile uint32 diagApuExecCount;
+extern volatile uint32 diagTimer2Count;
 
 #ifdef __cplusplus
 }

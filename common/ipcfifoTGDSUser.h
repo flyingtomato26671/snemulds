@@ -39,7 +39,15 @@ struct sIPCSharedTGDSSpecific{
 	uint32	APU_ADDR_CNT;	//#define APU_ADDR_CNT ((volatile uint32*)(0x2800000-60))	/ 0x27fffc4 // used a SNES SCanline counter, unused by snemulds
 	int APUSlowdown; 
 	char snesHeaderName[22];
+	
+	//Audio diagnostics (see AUDIO_DIAG): ARM7 writes, ARM9 prints. Values are per 60 VBlanks (~1 second)
+	volatile uint32 diagApuExecPerSec;	//ApuExecute() calls
+	volatile uint32 diagTimer2PerSec;	//Timer2 (audio mixer) IRQs
+	volatile uint32 diagSequence;		//incremented on every new sample
 };
+
+//1 = show audio timing counters on screen, 0 = disable
+#define AUDIO_DIAG 1
 
 // Project Specific
 #define SNEMULDS_SETUP_ARM7 (u32)(0xffff00a0)

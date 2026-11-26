@@ -23,6 +23,10 @@ bool paused = false;
 bool SPC_disable = true;
 int PocketSPCVersion = 0; //9 = pocketspcv0.9 / 10 = pocketspcv1.0
 
+//Audio diagnostics: free running counters, never reset
+volatile uint32 diagApuExecCount = 0;
+volatile uint32 diagTimer2Count = 0;
+
 void SetupSoundSPC() {
     soundCursor = 0;
 	SoundPowerON(127);		//volume
@@ -96,6 +100,9 @@ int main(int _argc, char **_argv) {
     while (1) {
 		if(SPC_disable == false){
             ApuExecute(cyclesToExecute);
+			#if AUDIO_DIAG
+			diagApuExecCount++;
+			#endif
         }
 		else{
 			TGDSUSERIPC->APU_ADDR_ANS = (uint32)0xFF00FF00;
