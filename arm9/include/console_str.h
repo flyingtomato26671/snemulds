@@ -46,6 +46,7 @@ GNU General Public License for more details.
 #define IDS_HUD				44
 #define IDS_YSCROLL			49
 #define IDS_SCALING			54
+#define IDS_HUD_LAYERS		58
 
 #define IDS_LAYERS_TITLE	60
 

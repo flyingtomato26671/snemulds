@@ -63,7 +63,7 @@ sint8*  g_snemulds_str_ita[] =
         "nessuna proporzione",        /* 55 */
         "medio",            /* 56 */
         "schermo intero",        /* 57 */
-        "",                            /* 58 */
+        "Layers affected by HUD:",                            /* 58 */
         "",                            /* 59 */
         "",        /* 60 */
         "",            /* 61 */

@@ -63,7 +63,7 @@ sint8*  g_snemulds_str_cat[] =
 		"sense escala",		/* 55 */
 		"mitjana",			/* 56 */
 		"pantalla completa",		/* 57 */
-		"",							/* 58 */
+		"Capes afectades per HUD:",							/* 58 */
 		"",							/* 59 */
 		"",		/* 60 */
 		"",			/* 61 */

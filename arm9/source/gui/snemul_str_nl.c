@@ -63,7 +63,7 @@ sint8*  g_snemulds_str_nl[] =
     "Normaal",   /* 55 */
     "Bijna passend",     /* 56 */
     "Schermvullend",    /* 57 */
-    "",             /* 58 */
+    "Layers affected by HUD:",             /* 58 */
     "",             /* 59 */
     "",   /* 60 */
     "",     /* 61 */

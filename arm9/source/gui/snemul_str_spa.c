@@ -63,7 +63,7 @@ sint8*  g_snemulds_str_spa[] =
 		"sin escalado",		/* 55 */
 		"medio",			/* 56 */
 		"pantalla completa",		/* 57 */
-		"",							/* 58 */
+		"Capas afectadas por HUD:",							/* 58 */
 		"",							/* 59 */
 		"",		/* 60 */
 		"",			/* 61 */

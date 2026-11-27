@@ -865,6 +865,14 @@ int ScreenOptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
 		case 2:
 			CFG.Scaled = (int)arg >> 24;
 			return 1;		
+		case 3: // HUD layer 1..3 check buttons
+		case 4:
+		case 5:
+			if ((int)arg >> 24)
+				CFG.HUDLayers |= 1 << (param-3);
+			else
+				CFG.HUDLayers &= ~(1 << (param-3));
+			return 1;
 			
 			
 		case 11: // IDSAVE	
@@ -895,25 +903,38 @@ int ScreenOptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
 
 
 t_GUIScreen *buildScreenMenu(){
-	t_GUIScreen *scr = GUI_newScreen(13);
+	t_GUIScreen *scr = GUI_newScreen(17);
 	
-	GUI_setZone   (scr, 3, 0, 0, 256, 24); // Title zone
-	GUI_linkObject(scr, 3, (void *)IDS_SCREEN, GUIStatic_handler);
+	GUI_setZone   (scr, 6, 0, 0, 256, 24); // Title zone
+	GUI_linkObject(scr, 6, (void *)IDS_SCREEN, GUIStatic_handler);
 
-	GUI_setZone   (scr, 4, 0, 30, 80, 30+16); // Layer static
-	GUI_linkObject(scr, 4, GUI_STATIC_LEFT(IDS_HUD, 0), GUIStaticEx_handler);
+	GUI_setZone   (scr, 7, 0, 30, 80, 30+16); // Layer static
+	GUI_linkObject(scr, 7, GUI_STATIC_LEFT(IDS_HUD, 0), GUIStaticEx_handler);
 	GUI_setZone   (scr, 0, 80, 30, 256, 30+16); // Layer order button
 	GUI_linkObject(scr, 0, GUI_CHOICE(IDS_HUD+1, 3, CFG.BG3Squish), GUIChoiceButton_handler);
 
-	GUI_setZone   (scr, 5, 0, 50, 80, 50+16); // Layer static
-	GUI_linkObject(scr, 5, GUI_STATIC_LEFT(IDS_YSCROLL, 0), GUIStaticEx_handler);
+	GUI_setZone   (scr, 8, 0, 50, 80, 50+16); // Layer static
+	GUI_linkObject(scr, 8, GUI_STATIC_LEFT(IDS_YSCROLL, 0), GUIStaticEx_handler);
 	GUI_setZone   (scr, 1, 80, 50, 256, 50+16); // Layer order button
 	GUI_linkObject(scr, 1, GUI_CHOICE(IDS_YSCROLL+1, 4, CFG.YScroll), GUIChoiceButton_handler);
 
-	GUI_setZone   (scr, 6, 0, 70, 80, 70+16); // Layer static
-	GUI_linkObject(scr, 6, GUI_STATIC_LEFT(IDS_SCALING, 0), GUIStaticEx_handler);
+	GUI_setZone   (scr, 9, 0, 70, 80, 70+16); // Layer static
+	GUI_linkObject(scr, 9, GUI_STATIC_LEFT(IDS_SCALING, 0), GUIStaticEx_handler);
 	GUI_setZone   (scr, 2, 80, 70, 256, 70+16); // Layer order button
 	GUI_linkObject(scr, 2, GUI_CHOICE(IDS_SCALING+1, 3, CFG.Scaled), GUIChoiceButton_handler);
+
+	GUI_setZone   (scr, 13, 0, 96, 256, 96+16); // HUD layers static
+	GUI_linkObject(scr, 13, GUI_STATIC_LEFT(IDS_HUD_LAYERS, 0), GUIStaticEx_handler);
+	
+	int layer;
+	for (layer = 0; layer < 3; layer++)
+	{
+		int x = 4 + layer*86;
+		GUI_setZone   (scr, 3+layer, x, 116, x+16, 116+16); // HUD layer check button
+		GUI_linkObject(scr, 3+layer, GUI_CHOICE(IDS_CHECK, 2, (CFG.HUDLayers >> layer) & 1), GUIChoiceButton_handler);
+		GUI_setZone   (scr, 14+layer, x+20, 116, x+84, 116+16); // "Layer #n" static
+		GUI_linkObject(scr, 14+layer, GUI_STATIC_LEFT(IDS_LAYER, layer+1), GUIStaticEx_handler);
+	}
 
 	// Three elements
 	GUI_setZone(scr, 10, 0, 192-20, 0+88, 192);
@@ -921,20 +942,23 @@ t_GUIScreen *buildScreenMenu(){
 	GUI_setZone(scr, 11, 88+80, 192-20, 256, 192);	
 	
 	int i;
-	for (i = 0; i < 7; i++)
+	for (i = 0; i < 17; i++)
 	{
 		scr->zones[i].font = &smallfont_7_font;
 		scr->zones[i].keymask = KEY_A;
 	}
-	scr->zones[3].font = &trebuchet_9_font;
+	scr->zones[6].font = &trebuchet_9_font;
 	for (i = 10; i < 13; i++)
+	{
 		scr->zones[i].font = &trebuchet_9_font;		
+		scr->zones[i].keymask = 0;	//set by GUI_linkStrButton() below
+	}
 	
 	GUI_linkStrButton(scr, 10, IDS_OK, KEY_X);
 	GUI_linkStrButton(scr, 11, IDS_SAVE, KEY_Y);
 	//GUI_linkStrButton(scr, 12, IDS_CANCEL, KEY_B);	
 
-	scr->last_focus = 2;
+	scr->last_focus = 5;
 	scr->incr_focus = 1;
 	scr->flags = GUI_HANDLE_JOYPAD;	
 	

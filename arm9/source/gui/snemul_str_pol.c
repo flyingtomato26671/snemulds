@@ -63,7 +63,7 @@ sint8*  g_snemulds_str_pol[] =
       "bez skalowania",      /* 55 */
       "srednie",         /* 56 */
       "Pelny ekran",      /* 57 */
-      "",                     /* 58 */
+      "Layers affected by HUD:",                     /* 58 */
       "",                     /* 59 */
       "",      /* 60 */
       "",         /* 61 */

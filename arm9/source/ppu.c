@@ -1442,6 +1442,52 @@ void draw_sprites(/*unsigned char pf*/)
 	}
 }
 
+//Returns the layers (bit 0..2 = BG1..BG3) that currently need HUD placement: 
+//they don't follow YScroll and are squished according to the HUD option
+static int PPU_HUDLayerMask()
+{
+	if (CFG.Scaled != 0 || (PPU_PORT[0x05]&7) != 1)
+		return 0;
+	if (GFX.YScroll == GFX.BG3YScroll && CFG.BG3Squish == 0)
+		return 0;
+	return CFG.HUDLayers & 7;
+}
+
+//SNES line shown on DS line y by a HUD layer, relative to y
+static int PPU_HUDLineOffset(int y)
+{
+	if (CFG.BG3Squish == 0)
+		return GFX.BG3YScroll;
+	if (y < 96)
+		return GFX.BG3YScroll-CFG.BG3Squish*8;
+	return GFX.BG3YScroll+CFG.BG3Squish*8;
+}
+
+//Some squish modes leave DS lines at the edges where PPU_line_handle_HUD() never places a SNES line
+static int PPU_HUDLineIsEmpty(int y)
+{
+	int srcLine = y + PPU_HUDLineOffset(y);
+	return (srcLine < 0 || srcLine >= GFX.ScreenHeight);
+}
+
+//Sets the scroll of one BG layer (0..2) for a DS line, plus its per tile priority copy
+static void PPU_SetLineScroll(t_GFX_lineInfo *l, int bg, int yOffset)
+{
+	int x0 = PPU_PORT[(0x0D)+(bg<<1)];
+	int y0 = PPU_PORT[(0x0E)+(bg<<1)]+yOffset;
+	switch (bg)
+	{
+		case 0: l->lBG0_X0 = x0; l->lBG0_Y0 = y0; break;
+		case 1: l->lBG1_X0 = x0; l->lBG1_Y0 = y0; break;
+		case 2: l->lBG2_X0 = x0; l->lBG2_Y0 = y0; break;
+	}
+	if (CFG.TilePriorityBG == bg)
+	{
+		l->lBG3_X0 = x0;
+		l->lBG3_Y0 = y0;
+	}
+}
+
 #define DRAW_PLANE(BG, BG_MODE) \
   switch(PPU_PORT[0x07+BG]&3) { \
     case 0: { draw_plane_32_30(BG, BG_MODE); } break; \
@@ -1564,7 +1610,7 @@ void PPU_RenderLineMode1(uint32 NB_BG, uint32 MODE_1, uint32 MODE_2, uint32 MODE
   l->lDISPLAY_CR = MODE_0_2D | DISPLAY_SPR_2D | (SB << 8);
   l->lBG0_CR = BG_MOSAIC_ON |BG_COLOR_16 | order[0] | (GFX.tile_slot[0]<<2)  | (GFX.map_slot_ds[0]<<8) | GFX.map_size[0];
   l->lBG1_CR = BG_MOSAIC_ON |BG_COLOR_16 | order[1] | (GFX.tile_slot[1]<<2)  | (GFX.map_slot_ds[1]<<8) | GFX.map_size[1];
-  if (CFG.Scaled != 0 || (GFX.YScroll == 16 && CFG.BG3Squish == 0))
+  if (!(PPU_HUDLayerMask() & 0x04) || PPU_HUDLineIsEmpty(l - GFX.lineInfo)) //else set by PPU_line_handle_HUD()
   l->lBG2_CR = BG_MOSAIC_ON |BG_COLOR_16 | order[2] | (GFX.tile_slot[2]<<2)  | (GFX.map_slot_ds[2]<<8) | GFX.map_size[2];
 
   /* Transparency */
@@ -1848,26 +1894,32 @@ void	PPU_updateGFX(int line)
 //	BRIGHTNESS = l->lBRIGHTNESS;
 }
 
-void	PPU_line_handle_BG3()
+//Places the HUD layers of the current SNES line, which may land on a different DS line than the other layers
+void	PPU_line_handle_HUD()
 { 
-  int 			  y;
+  int 			  y, bg;
   t_GFX_lineInfo *l;
+  int hudLayers = PPU_HUDLayerMask();
+  if (hudLayers == 0)
+	return;
   
-  // Update BG 3 only because it doesn't have the same scrolling than others		
   y = SNES.V_Count-GFX.BG3YScroll;
   if (CFG.BG3Squish != 0)
   {
-  	if (SNES.V_Count < (16-CFG.BG3Squish)*8)
+	if (SNES.V_Count < (16-CFG.BG3Squish)*8)
 		y += CFG.BG3Squish*8;
 	else
 	if (SNES.V_Count >= (16+CFG.BG3Squish)*8)
-		y -= CFG.BG3Squish*8;                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             
+		y -= CFG.BG3Squish*8;
 	else
-		y = -1;			
+		y = -1;
   }	
-  if (y >= 0 && y < 192)
-  {	
-	l = &GFX.lineInfo[y];
+  if (y < 0 || y >= 192)
+	return;
+	
+  l = &GFX.lineInfo[y];
+  if (hudLayers & 0x04) //BG3 also changes priority per line
+  {
 	//FIXME move me elsewhee... duplicate code here
 	int order, SB;
 	if (CFG.LayersConf == 0)
@@ -1886,16 +1938,12 @@ void	PPU_line_handle_BG3()
 	}
 	
 	l->lBG2_CR = BG_MOSAIC_ON | BG_COLOR_16 | order | (GFX.tile_slot[2]<<2)  | (GFX.map_slot_ds[2]<<8) | GFX.map_size[2];
-    l->lBG2_X0 = PPU_PORT[(0x0D)+(2<<1)];
-
-	if (CFG.BG3Squish != 0)
-	{
-		if (y < 96)
-			l->lBG2_Y0 = PPU_PORT[(0x0E)+(2<<1)]+GFX.BG3YScroll-CFG.BG3Squish*8;
-		else
-			l->lBG2_Y0 = PPU_PORT[(0x0E)+(2<<1)]+GFX.BG3YScroll+CFG.BG3Squish*8;
-	} else
-	l->lBG2_Y0 = PPU_PORT[(0x0E)+(2<<1)]+GFX.BG3YScroll;
+  }
+  
+  for (bg = 0; bg < 3; bg++)
+  {
+	if (hudLayers & (1 << bg))
+		PPU_SetLineScroll(l, bg, PPU_HUDLineOffset(y));
   }
 }
 
@@ -1904,11 +1952,8 @@ void	PPU_line_render()
 	int y;
 	t_GFX_lineInfo *l;
 		
-	if ((GFX.YScroll != GFX.BG3YScroll || CFG.BG3Squish != 0) && (PPU_PORT[0x05]&7) == 1)
-	{
-		if ((!(PPU_PORT[0x00]&0x80)) && (PPU_PORT[0x00]&0x0f)) 
-			PPU_line_handle_BG3();
-	}
+	if ((!(PPU_PORT[0x00]&0x80)) && (PPU_PORT[0x00]&0x0f)) 
+		PPU_line_handle_HUD();
 	
 	y = SNES.V_Count-GFX.YScroll;	
 	if (y < 0 || y >= 192)
@@ -1973,24 +2018,22 @@ void	PPU_line_render()
 	else
 		l->lBACK_color = GFX.SNESPal[0];
 		
-	l->lBG0_X0 = PPU_PORT[(0x0D)+(0<<1)];
-    l->lBG0_Y0 = PPU_PORT[(0x0E)+(0<<1)]+GFX.YScroll;
-    l->lBG1_X0 = PPU_PORT[(0x0D)+(1<<1)];
-    l->lBG1_Y0 = PPU_PORT[(0x0E)+(1<<1)]+GFX.YScroll;
-    if (GFX.YScroll == GFX.BG3YScroll && CFG.BG3Squish == 0)
-    {
-    l->lBG2_X0 = PPU_PORT[(0x0D)+(2<<1)];
-    l->lBG2_Y0 = PPU_PORT[(0x0E)+(2<<1)]+GFX.BG3YScroll;
-    }
-/*    l->lBG3_X0 = PPU_PORT[(0x0D)+(3<<1)];
-    l->lBG3_Y0 = PPU_PORT[(0x0E)+(3<<1)]+16;*/
-
-    if (CFG.TilePriorityBG != -1)
-    {
-	l->lBG3_X0 = PPU_PORT[(0x0D)+(CFG.TilePriorityBG<<1)];
-    l->lBG3_Y0 = PPU_PORT[(0x0E)+(CFG.TilePriorityBG<<1)]+GFX.YScroll;
-    }
-
+	{
+		int bg;
+		int hudLayers = PPU_HUDLayerMask();
+		for (bg = 0; bg < 3; bg++)
+		{
+			if (!(hudLayers & (1 << bg)))
+			{
+				PPU_SetLineScroll(l, bg, GFX.YScroll);
+			}
+			else if (PPU_HUDLineIsEmpty(y))
+			{
+				//set them here so they don't keep stale values
+				PPU_SetLineScroll(l, bg, PPU_HUDLineOffset(y));
+			}
+		}
+	}
    
     //l->lBRIGHTNESS = (2<<14) | ((0x0f - GFX.brightness)<<1);
     switch (PPU_PORT[0x05]&7) {

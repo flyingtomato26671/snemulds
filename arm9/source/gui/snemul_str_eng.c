@@ -63,7 +63,7 @@ sint8*  g_snemulds_str_eng[] =
 		"no scaling",		/* 55 */
 		"medium",			/* 56 */
 		"full screen",		/* 57 */
-		"",							/* 58 */
+		"Layers affected by HUD:",							/* 58 */
 		"",							/* 59 */
 		"",		/* 60 */
 		"",			/* 61 */

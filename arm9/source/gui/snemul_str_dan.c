@@ -63,7 +63,7 @@ sint8*  g_snemulds_str_dan[] =
 		"Ingen ændring",		/* 55 */
 		"middel",			/* 56 */
 		"full skærm",		/* 57 */
-		"",							/* 58 */
+		"Layers affected by HUD:",							/* 58 */
 		"",							/* 59 */
 		"",		/* 60 */
 		"",			/* 61 */

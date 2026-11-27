@@ -63,7 +63,7 @@ sint8*  g_snemulds_str_fr[] =
 		"aucune",		/* 55 */
 		"légère",			/* 56 */
 		"plein écran",		/* 57 */
-		"",							/* 58 */
+		"Layers affected by HUD:",							/* 58 */
 		"",							/* 59 */
 		"",		/* 60 */
 		"",			/* 61 */

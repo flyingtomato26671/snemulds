@@ -21,6 +21,8 @@ GNU General Public License for more details.
 #include "typedefsTGDS.h"
 #include "limitsTGDS.h"
 
+#define HUD_LAYERS_DEFAULT	0x04	//only layer 3 (BG3)
+
 struct s_cfg
 {
   int	frame_rate;
@@ -48,6 +50,7 @@ struct s_cfg
   int	InterleavedROM2;
   
   int	BG3Squish;
+  int	HUDLayers;	//Layers moved by the HUD option: bit 0 = layer 1 (BG1), bit 1 = layer 2, bit 2 = layer 3
   int	YScroll;
   int	WaitVBlank; //[VBlank disabled]: CFG.WaitVBlank == 0; / [VBlank fast]: CFG.WaitVBlank = 1; / [VBlank full]: CFG.WaitVBlank = 2;
   bool	LargeROM;

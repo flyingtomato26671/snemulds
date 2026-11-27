@@ -68,7 +68,7 @@ sint8*  g_snemulds_str_pt[] =
 		"nenhuma",		/* 55 */
 		"ligeira",			/* 56 */
 		"fullscreen",		/* 57 */
-		"",							/* 58 */
+		"Layers affected by HUD:",							/* 58 */
 		"",							/* 59 */
 		"",		/* 60 */
 		"",			/* 61 */

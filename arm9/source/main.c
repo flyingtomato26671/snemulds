@@ -133,6 +133,7 @@ void readOptionsFromConfig(char *section)
 	strcpy(startFilePath, romPath); 
 	
 	CFG.BG3Squish = get_config_int(section, "BG3Squish", CFG.BG3Squish) & 3;
+	CFG.HUDLayers = get_config_int(section, "HUDLayers", CFG.HUDLayers) & 7;
 	// FIXME 
 	GFX.YScroll = get_config_int(section, "YScroll", GFX.YScroll);
 	if (GFX.YScroll == 16)
@@ -235,6 +236,7 @@ void readOptionsFromConfig(char *section)
 void saveOptionsToConfig(char *section)
 {
 	set_config_int(section, "BG3Squish", CFG.BG3Squish);
+	set_config_int(section, "HUDLayers", CFG.HUDLayers);
 	// FIXME 
 	set_config_int(section, "YScroll", GFX.YScroll);
 	set_config_int(section, "Sound", CFG.Sound_output);
