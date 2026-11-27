@@ -6,6 +6,15 @@
 extern "C" {
 #endif
 
+//What is needed to find the selected sprite again, to save it with the game settings
+typedef struct {
+	int follow, hasSprite;
+	int slot, tile, palette, size;
+} t_spriteCamState;
+
+extern void	SpriteCam_getState(t_spriteCamState *state);
+extern void	SpriteCam_setState(const t_spriteCamState *state);
+
 extern void	SpriteCam_reset();						//forgets the selected sprite
 extern void	SpriteCam_select(int slot);				//follows the sprite in this OAM slot (0..127)
 extern int	SpriteCam_getSelectedSlot();			//slot chosen by the user, or -1

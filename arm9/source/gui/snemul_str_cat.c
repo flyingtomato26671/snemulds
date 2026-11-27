@@ -131,5 +131,7 @@ sint8*  g_snemulds_str_cat[] =
 		"A: confirmar   B: cancelar",	/* 121 */
 		"No hi ha sprites en pantalla. B: tornar",	/* 122 */
 		"Treu l'escalat primer. B: tornar",	/* 123 */
+		"Ajustes del joc desats",	/* 124 */
+		"ERROR: no s'ha pogut desar",	/* 125 */
 };
 

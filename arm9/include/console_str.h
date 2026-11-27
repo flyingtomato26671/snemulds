@@ -101,6 +101,8 @@ GNU General Public License for more details.
 #define IDS_CAM_KEYS_CONFIRM	121
 #define IDS_CAM_NO_SPRITES	122
 #define IDS_CAM_NEEDS_NO_SCALING	123
+#define IDS_SETTINGS_SAVED	124
+#define IDS_SETTINGS_SAVE_ERROR	125
 
 #ifdef __cplusplus
 extern "C" {

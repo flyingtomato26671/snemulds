@@ -131,4 +131,6 @@ sint8*  g_snemulds_str_spa[] =
 		"A: confirmar   B: cancelar",	/* 121 */
 		"No hay sprites en pantalla. B: volver",	/* 122 */
 		"Quita el escalado primero. B: volver",	/* 123 */
+		"Ajustes del juego guardados",	/* 124 */
+		"ERROR: no se pudo guardar",	/* 125 */
 };

@@ -25,6 +25,7 @@ typedef struct {
 static t_camSprite	camTarget;		//last known state of the followed sprite
 static int			camHasTarget = 0;
 static int			camSelectedSlot, camSelectedTile;
+static int			camSelectedPalette, camSelectedSize;
 static int			camFollow = 0;
 static int			camControlling = 0;
 static int			camLostFrames = 0;
@@ -101,6 +102,8 @@ void SpriteCam_select(int slot)
 	camHasTarget = 1;
 	camSelectedSlot = slot;
 	camSelectedTile = camTarget.tile;
+	camSelectedPalette = camTarget.palette;
+	camSelectedSize = camTarget.w;
 	camFollow = 1;
 	camLostFrames = 0;
 }
@@ -112,8 +115,38 @@ int SpriteCam_getSelectedSlot()
 
 void SpriteCam_setFollow(int enabled)
 {
+	//the game kept running while the camera was off: only accept a clear match
+	if (enabled && !camFollow)
+		camLostFrames = CAM_GRACE_FRAMES;
 	camFollow = enabled;
-	camLostFrames = 0;
+}
+
+void SpriteCam_getState(t_spriteCamState *state)
+{
+	state->follow = camFollow;
+	state->hasSprite = camHasTarget;
+	state->slot = camHasTarget ? camSelectedSlot : 0;
+	state->tile = camHasTarget ? camSelectedTile : 0;
+	state->palette = camHasTarget ? camSelectedPalette : 0;
+	state->size = camHasTarget ? camSelectedSize : 8;
+}
+
+void SpriteCam_setState(const t_spriteCamState *state)
+{
+	camFollow = state->follow;
+	camHasTarget = state->hasSprite;
+	camSelectedSlot = state->slot;
+	camSelectedTile = state->tile;
+	camSelectedPalette = state->palette;
+	camSelectedSize = state->size;
+	
+	camTarget.slot = state->slot;
+	camTarget.tile = state->tile;
+	camTarget.palette = state->palette;
+	camTarget.w = camTarget.h = state->size;
+	camTarget.x = camTarget.y = 0;
+	//its position is unknown: only accept a clear match
+	camLostFrames = CAM_GRACE_FRAMES;
 }
 
 int SpriteCam_getFollow()

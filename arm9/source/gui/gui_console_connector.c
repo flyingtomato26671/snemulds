@@ -58,6 +58,7 @@ GNU General Public License for more details.
 #include "about.h"
 #include "fileBrowse.h"	//generic template functions from TGDS: maintain 1 source, whose changes are globally accepted by all TGDS Projects.
 #include "spritecam.h"
+#include "gamecfg.h"
 
 ////////[For custom Console implementation]:////////
 //You need to override :
@@ -504,12 +505,17 @@ int LoadStateHandler(t_GUIZone *zone, int msg, int param, void *arg){
 			sint8 stateFile[100];
 			strcpy(stateFile, CFG.ROMFile);
 			strcpy(strrchr(stateFile, '.'), ".sml");
+			//save states carry some old options: keep the ones in use instead
+			t_gameSettings settings;
+			GameCfg_collect(&settings);
 			if(read_snapshot(stateFile, id) == true){
 				//GUI_printf("read_snapshot()OK:%s\n", stateFile);
 			}
 			else{
 				//GUI_printf("read_snapshot()FAIL:%s\n", stateFile);
 			}
+			
+			GameCfg_apply(&settings);
 			
 			CPU_unpack();
 			SNES_update();
@@ -612,15 +618,10 @@ int GFXConfigHandler(t_GUIZone *zone, int msg, int param, void *arg){
 			return 1;
 
 		case 16: // Save
-			set_config_int(SNES.ROM_info.title, "TilePriorityBG", CFG.TilePriorityBG);	
-			set_config_int(SNES.ROM_info.title, "BG3TilePriority", CFG.BG3TilePriority);
-			set_config_int(SNES.ROM_info.title, "BlankTileNumber", CFG.Debug2);
-			set_config_oct(SNES.ROM_info.title, "SpritePriority", 4,
-				CFG.SpritePr[0]+(CFG.SpritePr[1]<<3)+(CFG.SpritePr[2]<<6)+(CFG.SpritePr[3]<<9));
-			set_config_oct(SNES.ROM_info.title, "BGManualPriority", 4,
-				CFG.LayerPr[3]+(CFG.LayerPr[2]<<3)+(CFG.LayerPr[1]<<6)+(CFG.LayerPr[0]<<9));
-			save_config_file();
-			break;			
+			GUI_deleteSelector(GUI.screen);
+			GUI_switchScreen(scr_main);	
+			saveOptionsToConfig(SNES.ROM_info.title); //after redrawing, so the message stays
+			return 1;
 		}
 		GUI_deleteSelector(GUI.screen);
 		GUI_switchScreen(scr_main);	
@@ -655,9 +656,13 @@ int AdvancedHandler(t_GUIZone *zone, int msg, int param, void *arg){
 			switch (param)
 			{
 				case 0: // RESET
+				{
+					t_gameSettings settings;
+					GameCfg_collect(&settings); //a reset must not undo the settings in use
 					reset_SNES();
+					GameCfg_apply(&settings);
 					loadSRAM();
-					break;
+				}break;
 				case 1: // SAVE SRAM
 					saveSRAM();
 					GUI.printfy = 23;

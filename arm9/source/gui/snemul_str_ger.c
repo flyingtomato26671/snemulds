@@ -131,5 +131,7 @@ sint8*  g_snemulds_str_ger[] =
 		"A: confirm   B: cancel",	/* 121 */
 		"No sprites on screen. B: back",	/* 122 */
 		"Turn scaling off first. B: back",	/* 123 */
+		"Game settings saved",	/* 124 */
+		"ERROR: could not save settings",	/* 125 */
 };
 

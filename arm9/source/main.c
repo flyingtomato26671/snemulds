@@ -49,6 +49,7 @@
 #include "TGDSMemoryAllocator.h"
 #include "TGDS_threads.h"
 #include "spritecam.h"
+#include "gamecfg.h"
 
 //TGDS Soundstreaming API
 int internalCodecType = SRC_NONE; //Returns current sound stream format: WAV, ADPCM or NONE
@@ -235,45 +236,12 @@ void readOptionsFromConfig(char *section)
 	CFG.EnableSRAM = get_config_int(section, "EnableSRAM", CFG.EnableSRAM);
 }
 
+//Saves every setting for the current game, see gamecfg.c. snemul.cfg is not modified
 void saveOptionsToConfig(char *section)
 {
-	set_config_int(section, "BG3Squish", CFG.BG3Squish);
-	set_config_int(section, "HUDLayers", CFG.HUDLayers);
-	// FIXME 
-	//while the sprite camera moves the screen, keep the value chosen in the menu
-	set_config_int(section, "YScroll", SpriteCam_isControllingScroll() ? _offsetY_tab[CFG.YScroll] : GFX.YScroll);
-	set_config_int(section, "CamLostReturn", CFG.CamLostReturn);
-	set_config_int(section, "Sound", CFG.Sound_output);
-	
-	set_config_int(section, "Scaled", CFG.Scaled);
-	//	set_config_int(section, "GFXEngine", CFG.TileMode);
-	//	set_config_int(section, "HDMA", CFG.BG_Layer>>7);
-
-	set_config_oct(section, "BGLayers", 5, (CFG.BG_Layer & 1)|((CFG.BG_Layer
-			& 2)<<2)|((CFG.BG_Layer & 4)<<4)|((CFG.BG_Layer & 8)<<6)
-			|((CFG.BG_Layer & 0x10)<<8));
-
-	set_config_int(section, "BGPriorities", CFG.LayersConf);
-
-	//	set_config_int(section, "Transparency", CFG.Transparency);
-	set_config_int(section, "Vblank", CFG.WaitVBlank);
-	//	set_config_int(section, "FastDMA", CFG.FastDMA);
-
-	/*	set_config_hex(section, "MouseXAddr", 0);
-	 set_config_hex(section, "MouseYAddr", 0);
-	 set_config_int(section, "MouseMode", 0);
-	 set_config_int(section, "MouseXOffset", 0);
-	 set_config_int(section, "MouseYOffset", 0);*/
-
-	//	set_config_oct(section, "SoundPortSync", CFG.SoundPortSync);
-
-	/*	set_config_int(section, "TilePriorityBG", CFG.TilePriorityBG);
-	 set_config_int(section, "BG3TilePriority", CFG.BG3TilePriority);
-	 set_config_int(section, "BlankTileNumber", CFG.Debug2);
-	 set_config_oct(section, "SpritePriority", 01123);*/
-	
-	set_config_int(section, "EnableSRAM", CFG.EnableSRAM);
-	save_config_file();
+	int saved = GameCfg_save();
+	GUI.printfy = 23;
+	GUI_printf("%s", GUI.string[saved ? IDS_SETTINGS_SAVED : IDS_SETTINGS_SAVE_ERROR]);
 }
 
 // FIXME : fix layersconf
@@ -593,7 +561,11 @@ bool loadROM(char *name, int confirm){
 	}
 	coherent_user_range_by_size((uint32)&savedUserSettings[0], (int)sizeof(savedUserSettings));	
 	memcpy((void*)TGDSIPCStartAddress, (void*)&savedUserSettings[0], sizeof(savedUserSettings));	//restore them
-	return changeROM(ROM-ROMheader, size);
+	bool validROM = changeROM(ROM-ROMheader, size);
+	if(validROM){
+		GameCfg_load();
+	}
+	return validROM;
 }
 
 int selectSong(char *name)
@@ -905,6 +877,7 @@ int main(int argc, char ** argv){
 		if(isGBAMacroModeKeyComb == true){
 			//Enable GBA Macro Mode here
 			GUI.GBAMacroMode = true;
+			GameCfg_startupModeEnabled();
 			TGDSLCDSwap();
 			setBacklight(POWMAN_BACKLIGHT_BOTTOM_BIT);
 		}
