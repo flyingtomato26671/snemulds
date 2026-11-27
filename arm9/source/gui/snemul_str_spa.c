@@ -119,4 +119,16 @@ sint8*  g_snemulds_str_spa[] =
 		"Config ",				/* 109 */	
 		"Reset now ",				/* 110 */
 		"GBA Macro Mode",				/* 111 */
+		"Camara que sigue un sprite",	/* 112 */
+		"Seleccionar sprite",	/* 113 */
+		"Seguir el sprite elegido",	/* 114 */
+		"Si se pierde el sprite:",	/* 115 */
+		"congelar la pantalla",	/* 116 */
+		"volver a la opcion YScroll",	/* 117 */
+		"Sprite elegido: #%d",	/* 118 */
+		"Ningun sprite elegido",	/* 119 */
+		"IZQ/DER: cambiar de sprite",	/* 120 */
+		"A: confirmar   B: cancelar",	/* 121 */
+		"No hay sprites en pantalla. B: volver",	/* 122 */
+		"Quita el escalado primero. B: volver",	/* 123 */
 };

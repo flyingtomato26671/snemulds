@@ -28,6 +28,7 @@ GNU General Public License for more details.
 #include "ppu.h"
 #include "snemulds_memmap.h"
 #include "ipcfifoTGDSUser.h"
+#include "spritecam.h"
 
 #define bzero(p, s)	memset(p, 0, s)
 
@@ -85,6 +86,7 @@ void	reset_GFX()
   GFX.nb_frames = 0;
   GFX.YScroll = _offsetY_tab[CFG.YScroll];
   GFX.BG3YScroll = 16;
+  SpriteCam_reset();
   
   GFX.tile_slot[0] = 4;          	
   GFX.tile_slot[1] = 4;

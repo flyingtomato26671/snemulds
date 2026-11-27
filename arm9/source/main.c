@@ -48,6 +48,7 @@
 #include "snemul_cfg.h"
 #include "TGDSMemoryAllocator.h"
 #include "TGDS_threads.h"
+#include "spritecam.h"
 
 //TGDS Soundstreaming API
 int internalCodecType = SRC_NONE; //Returns current sound stream format: WAV, ADPCM or NONE
@@ -134,6 +135,7 @@ void readOptionsFromConfig(char *section)
 	
 	CFG.BG3Squish = get_config_int(section, "BG3Squish", CFG.BG3Squish) & 3;
 	CFG.HUDLayers = get_config_int(section, "HUDLayers", CFG.HUDLayers) & 7;
+	CFG.CamLostReturn = get_config_int(section, "CamLostReturn", CFG.CamLostReturn) & 1;
 	// FIXME 
 	GFX.YScroll = get_config_int(section, "YScroll", GFX.YScroll);
 	if (GFX.YScroll == 16)
@@ -238,7 +240,9 @@ void saveOptionsToConfig(char *section)
 	set_config_int(section, "BG3Squish", CFG.BG3Squish);
 	set_config_int(section, "HUDLayers", CFG.HUDLayers);
 	// FIXME 
-	set_config_int(section, "YScroll", GFX.YScroll);
+	//while the sprite camera moves the screen, keep the value chosen in the menu
+	set_config_int(section, "YScroll", SpriteCam_isControllingScroll() ? _offsetY_tab[CFG.YScroll] : GFX.YScroll);
+	set_config_int(section, "CamLostReturn", CFG.CamLostReturn);
 	set_config_int(section, "Sound", CFG.Sound_output);
 	
 	set_config_int(section, "Scaled", CFG.Scaled);

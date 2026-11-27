@@ -53,6 +53,7 @@ GNU General Public License for more details.
 #include "utilsTGDS.h"
 #include "clockTGDS.h"
 #include "c4.h"
+#include "spritecam.h"
 
 //struct s_snes SNES;
 //struct s_cfg CFG;
@@ -199,6 +200,7 @@ int initSNESEmpty(bool * firstTime, u32 inApuCacheSamples, bool inApuCacheSample
 	
 	CFG.BG3Squish = 0;
 	CFG.HUDLayers = HUD_LAYERS_DEFAULT;
+	CFG.CamLostReturn = 0;
 	CFG.WaitVBlank = 0;
 	CFG.YScroll = 0;
 	CFG.Scaled = 0;
@@ -320,6 +322,7 @@ int go()
 /*      if (GFX.frame_d && (CFG.BG_Layer & 0x10))
         draw_sprites();*/
       draw_screen();
+      SpriteCam_update(); //between frames, so a whole frame uses the same scroll
       GFX.BG_scroll_reg = 0;
       SNES.HDMA_line = 0;
       PPU_PORT[0x02] = GFX.Old_SpriteAddress;

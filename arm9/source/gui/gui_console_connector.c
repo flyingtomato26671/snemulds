@@ -57,6 +57,7 @@ GNU General Public License for more details.
 #include "snapshot.h"
 #include "about.h"
 #include "fileBrowse.h"	//generic template functions from TGDS: maintain 1 source, whose changes are globally accepted by all TGDS Projects.
+#include "spritecam.h"
 
 ////////[For custom Console implementation]:////////
 //You need to override :
@@ -846,6 +847,9 @@ t_GUIScreen *buildLayersMenu(){
 }
 
 
+t_GUIScreen *buildCameraMenu();
+int CameraOptionsHandler(t_GUIZone *zone, int msg, int param, void *arg);
+
 int ScreenOptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
 	switch (msg)
 	{
@@ -873,6 +877,14 @@ int ScreenOptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
 			else
 				CFG.HUDLayers &= ~(1 << (param-3));
 			return 1;
+		case 6: // SPRITE CAMERA MENU
+		{
+			t_GUIScreen *scr = buildCameraMenu();
+			scr->handler = CameraOptionsHandler;
+			TGDSARM9Free(GUI.screen);
+			GUI_switchScreen(scr);
+			return 1;
+		}
 			
 			
 		case 11: // IDSAVE	
@@ -903,10 +915,10 @@ int ScreenOptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
 
 
 t_GUIScreen *buildScreenMenu(){
-	t_GUIScreen *scr = GUI_newScreen(17);
+	t_GUIScreen *scr = GUI_newScreen(18);
 	
-	GUI_setZone   (scr, 6, 0, 0, 256, 24); // Title zone
-	GUI_linkObject(scr, 6, (void *)IDS_SCREEN, GUIStatic_handler);
+	GUI_setZone   (scr, 17, 0, 0, 256, 24); // Title zone
+	GUI_linkObject(scr, 17, (void *)IDS_SCREEN, GUIStatic_handler);
 
 	GUI_setZone   (scr, 7, 0, 30, 80, 30+16); // Layer static
 	GUI_linkObject(scr, 7, GUI_STATIC_LEFT(IDS_HUD, 0), GUIStaticEx_handler);
@@ -936,18 +948,21 @@ t_GUIScreen *buildScreenMenu(){
 		GUI_linkObject(scr, 14+layer, GUI_STATIC_LEFT(IDS_LAYER, layer+1), GUIStaticEx_handler);
 	}
 
+	GUI_setZone   (scr, 6, 4, 144, 252, 144+20); // -> Sprite camera menu
+	GUI_linkObject(scr, 6, GUI_PARAM(IDS_CAM_MENU), GUIStrButton_handler);
+
 	// Three elements
 	GUI_setZone(scr, 10, 0, 192-20, 0+88, 192);
 	GUI_setZone(scr, 12, 88, 192-20, 88+80, 192);
 	GUI_setZone(scr, 11, 88+80, 192-20, 256, 192);	
 	
 	int i;
-	for (i = 0; i < 17; i++)
+	for (i = 0; i < 18; i++)
 	{
 		scr->zones[i].font = &smallfont_7_font;
 		scr->zones[i].keymask = KEY_A;
 	}
-	scr->zones[6].font = &trebuchet_9_font;
+	scr->zones[17].font = &trebuchet_9_font;
 	for (i = 10; i < 13; i++)
 	{
 		scr->zones[i].font = &trebuchet_9_font;		
@@ -958,7 +973,198 @@ t_GUIScreen *buildScreenMenu(){
 	GUI_linkStrButton(scr, 11, IDS_SAVE, KEY_Y);
 	//GUI_linkStrButton(scr, 12, IDS_CANCEL, KEY_B);	
 
-	scr->last_focus = 5;
+	scr->last_focus = 6;
+	scr->incr_focus = 1;
+	scr->flags = GUI_HANDLE_JOYPAD;	
+	
+	return scr;
+}
+
+
+//Freezes the game and lets the user pick the sprite the camera will follow: the highlighted one blinks
+static void selectCameraSprite()
+{
+	int slots[128];
+	int count = 0, current = 0, i;
+	uint16 savedAttr = 0;
+	int blinking = -1; //OAM slot being blinked
+	uint32 frame = 0;
+	
+	if (CFG.Scaled == 0)
+	{
+		draw_sprites(); //show exactly the sprites we are going to list
+		count = SpriteCam_listVisible(slots);
+	}
+	
+	//start at the sprite closest to the center of the screen
+	{
+		int best = 0x7FFFFFFF;
+		for (i = 0; i < count; i++)
+		{
+			int x = (int)GFX.spr_info[slots[i]].pos_x SPRITE_ADD_X(slots[i]);
+			int y = GFX.spr_info[slots[i]].pos_y - GFX.YScroll;
+			int dist = (x-128)*(x-128) + (y-96)*(y-96);
+			if (dist < best)
+			{
+				best = dist;
+				current = i;
+			}
+		}
+	}
+	
+	clrscr();
+	printf("----");
+	printf("----");
+	printf("----");
+	if (CFG.Scaled != 0)
+		printf("%s", GUI.string[IDS_CAM_NEEDS_NO_SCALING]);
+	else if (count == 0)
+		printf("%s", GUI.string[IDS_CAM_NO_SPRITES]);
+	else
+	{
+		printf("%s", GUI.string[IDS_CAM_KEYS_MOVE]);
+		printf("%s", GUI.string[IDS_CAM_KEYS_CONFIRM]);
+	}
+	
+	scanKeys();
+	while (1)
+	{
+		int pressed;
+		IRQWait(1, IRQ_VBLANK);
+		scanKeys();
+		pressed = keysDown();
+		
+		if (pressed & KEY_B)
+			break;
+		if (count == 0)
+			continue;
+		if (pressed & KEY_A)
+		{
+			SpriteCam_select(slots[current]);
+			break;
+		}
+		if (pressed & (KEY_LEFT | KEY_RIGHT))
+		{
+			if (pressed & KEY_RIGHT)
+				current = (current+1) % count;
+			else
+				current = (current+count-1) % count;
+			frame = 8; //hide the new one right away
+		}
+		
+		//restore the previously blinking sprite before touching another one
+		if (blinking >= 0)
+			OAM[blinking*4] = savedAttr;
+		blinking = slots[current];
+		savedAttr = OAM[blinking*4];
+		if (frame & 8)
+			OAM[blinking*4] = (savedAttr & ~0x0300) | 0x0200; //hidden
+		frame++;
+	}
+	
+	if (blinking >= 0)
+		OAM[blinking*4] = savedAttr;
+	
+	//don't let the buttons used here reach the menu or the game
+	do{
+		IRQWait(1, IRQ_VBLANK);
+		scanKeys();
+	}
+	while (keysHeld() & (KEY_A | KEY_B | KEY_LEFT | KEY_RIGHT));
+}
+
+int CameraOptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
+	switch (msg)
+	{
+	case GUI_DRAW:
+		consoleClear(DefaultSessionConsole);
+		return 0;
+	case GUI_COMMAND:
+		switch (param)
+		{
+		case 0: // select sprite
+		{
+			selectCameraSprite();
+			t_GUIScreen *scr = buildCameraMenu(); //refresh the check button and the status text
+			scr->handler = CameraOptionsHandler;
+			TGDSARM9Free(GUI.screen);
+			GUI_switchScreen(scr);
+			return 1;
+		}
+		case 1:
+			SpriteCam_setFollow((int)arg >> 24);
+			return 1;
+		case 2:
+			CFG.CamLostReturn = (int)arg >> 24;
+			return 1;
+		case 11: // IDSAVE
+			saveOptionsToConfig(SNES.ROM_info.title);
+			return 1;
+		case 10: // IDAPPLY
+			TGDSARM9Free(GUI.screen);
+			GUI.screen = NULL;
+			GUI_switchScreen(scr_main);			
+			return 1;
+		}
+		
+		/////////////////////////////////////
+		//uncaught events cause GUI closure
+		default:{
+			GUI.ScanJoypad = 0;
+			SNES.Stopped = 0;
+			GUI.exit = 1;
+			GUI_deleteSelector(GUI.screen);
+			GUI_switchScreen(scr_main);	
+		}break;
+		/////////////////////////////////////
+		
+	}
+	return 0;
+}
+
+t_GUIScreen *buildCameraMenu(){
+	t_GUIScreen *scr = GUI_newScreen(12);
+	int slot = SpriteCam_getSelectedSlot();
+	
+	GUI_setZone   (scr, 3, 0, 0, 256, 24); // Title zone
+	GUI_linkObject(scr, 3, (void *)IDS_CAM_MENU, GUIStatic_handler);
+	
+	GUI_setZone   (scr, 0, 4, 30, 252, 30+24); // Select sprite button
+	GUI_linkObject(scr, 0, GUI_PARAM(IDS_CAM_SELECT), GUIStrButton_handler);
+	
+	GUI_setZone   (scr, 4, 0, 62, 256, 62+16); // Selected sprite static
+	GUI_linkObject(scr, 4, GUI_STATIC_LEFT(slot < 0 ? IDS_CAM_NONE : IDS_CAM_SELECTED, slot < 0 ? 0 : slot), GUIStaticEx_handler);
+	
+	GUI_setZone   (scr, 1, 4, 86, 20, 86+16); // Follow check button
+	GUI_linkObject(scr, 1, GUI_CHOICE(IDS_CHECK, 2, SpriteCam_getFollow()), GUIChoiceButton_handler);
+	GUI_setZone   (scr, 5, 24, 86, 256, 86+16); // Follow static
+	GUI_linkObject(scr, 5, GUI_STATIC_LEFT(IDS_CAM_FOLLOW, 0), GUIStaticEx_handler);
+	
+	GUI_setZone   (scr, 6, 0, 114, 256, 114+16); // "When lost" static
+	GUI_linkObject(scr, 6, GUI_STATIC_LEFT(IDS_CAM_LOST, 0), GUIStaticEx_handler);
+	GUI_setZone   (scr, 2, 4, 134, 252, 134+20); // "When lost" button
+	GUI_linkObject(scr, 2, GUI_CHOICE(IDS_CAM_LOST+1, 2, CFG.CamLostReturn), GUIChoiceButton_handler);
+	
+	GUI_setZone(scr, 10, 0, 192-20, 0+88, 192);
+	GUI_setZone(scr, 11, 88+80, 192-20, 256, 192);	
+	
+	int i;
+	for (i = 0; i < 10; i++)
+	{
+		scr->zones[i].font = &smallfont_7_font;
+		scr->zones[i].keymask = KEY_A;
+	}
+	scr->zones[3].font = &trebuchet_9_font;
+	for (i = 10; i < 12; i++)
+	{
+		scr->zones[i].font = &trebuchet_9_font;		
+		scr->zones[i].keymask = 0;	//set by GUI_linkStrButton() below
+	}
+	
+	GUI_linkStrButton(scr, 10, IDS_OK, KEY_X);
+	GUI_linkStrButton(scr, 11, IDS_SAVE, KEY_Y);
+	
+	scr->last_focus = 2;
 	scr->incr_focus = 1;
 	scr->flags = GUI_HANDLE_JOYPAD;	
 	

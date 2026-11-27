@@ -118,6 +118,18 @@ sint8*  g_snemulds_str_cat[] =
 		"Sprites %d",				/* 108 */			
 		"Config ",				/* 109 */	
 		"Reset now ",				/* 110 */	
-		"GBA Macro Mode",				/* 111 */	
+		"GBA Macro Mode",				/* 111 */
+		"Camera que segueix un sprite",	/* 112 */
+		"Seleccionar sprite",	/* 113 */
+		"Seguir el sprite triat",	/* 114 */
+		"Si es perd el sprite:",	/* 115 */
+		"congelar la pantalla",	/* 116 */
+		"tornar a l'opcio YScroll",	/* 117 */
+		"Sprite triat: #%d",	/* 118 */
+		"Cap sprite triat",	/* 119 */
+		"ESQ/DRETA: canviar de sprite",	/* 120 */
+		"A: confirmar   B: cancelar",	/* 121 */
+		"No hi ha sprites en pantalla. B: tornar",	/* 122 */
+		"Treu l'escalat primer. B: tornar",	/* 123 */
 };
 

@@ -119,5 +119,17 @@ sint8*  g_snemulds_str_eng[] =
 		"Config ",				/* 109 */	
 		"Reset now ",				/* 110 */
 		"GBA Macro Mode",				/* 111 */
+		"Sprite camera",	/* 112 */
+		"Select sprite",	/* 113 */
+		"Follow the selected sprite",	/* 114 */
+		"If the sprite is lost:",	/* 115 */
+		"freeze the screen",	/* 116 */
+		"go back to the YScroll option",	/* 117 */
+		"Selected sprite: #%d",	/* 118 */
+		"No sprite selected",	/* 119 */
+		"LEFT/RIGHT: change sprite",	/* 120 */
+		"A: confirm   B: cancel",	/* 121 */
+		"No sprites on screen. B: back",	/* 122 */
+		"Turn scaling off first. B: back",	/* 123 */
 };
 

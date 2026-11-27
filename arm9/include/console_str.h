@@ -89,6 +89,19 @@ GNU General Public License for more details.
 
 #define IDS_GBA_MACRO_MODE		111
 
+#define IDS_CAM_MENU	112
+#define IDS_CAM_SELECT	113
+#define IDS_CAM_FOLLOW	114
+#define IDS_CAM_LOST	115
+#define IDS_CAM_LOST_FREEZE	116
+#define IDS_CAM_LOST_RETURN	117
+#define IDS_CAM_SELECTED	118
+#define IDS_CAM_NONE	119
+#define IDS_CAM_KEYS_MOVE	120
+#define IDS_CAM_KEYS_CONFIRM	121
+#define IDS_CAM_NO_SPRITES	122
+#define IDS_CAM_NEEDS_NO_SCALING	123
+
 #ifdef __cplusplus
 extern "C" {
 #endif
