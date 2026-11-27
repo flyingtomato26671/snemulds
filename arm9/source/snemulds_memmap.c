@@ -402,6 +402,30 @@ void InitHiROMMap(int mode)
 uint16 *ROM_paging_offs= NULL;
 int ROM_paging_cur = 0;
 
+//Number of pages the ROM paging area can hold. Pages are used in a circular way.
+static int mem_pagingSlots(void)
+{
+	if (!SNES.HiROM){
+		return (INTERNAL_PAGING_SIZE_BIGLOROM_PAGEMODE/PAGE_LOROM);
+	}
+#ifdef ARM9
+	//The paging area starts after the first (always resident) 64K page. When the APU sample cache is in use, pages must end where its buffer begins.
+	if (apuCacheSamples == 1){
+		return (int)(APU_BRR_HASH_BUFFER_NTR - SNES_ROM_PAGING_ADDRESS)/PAGE_SIZE;
+	}
+#endif
+	//The cache buffer is unused, so its first pages can hold ROM data too.
+	return ROM_PAGING_MAX_SLOTS;
+}
+
+static void mem_nextPagingSlot(void)
+{
+	ROM_paging_cur++;
+	if (ROM_paging_cur >= mem_pagingSlots()){
+		ROM_paging_cur = 0;
+	}
+}
+
 #if (defined(__GNUC__) && !defined(__clang__))
 __attribute__((optimize("O0")))
 #endif
@@ -495,13 +519,13 @@ void mem_init_paging(char * filename, int size){
 	APU_BRR_HASH_BUFFER_NTR = (u8*)(((int)SNES_ROM_ADDRESS) + ROM_MAX_SIZE_NTRMODE );	//(334*1024) = 342016 bytes / 64K blocks = 5 pages less useable on paging mode //  0x2AC800 (2.8~ MB) free SNES ROM non-paged
 	memset(APU_BRR_HASH_BUFFER_NTR, 0, (334*1024));
 
-	ROM_paging_offs = (uint16 *)TGDSARM9Malloc((ROM_PAGING_SIZE/PAGE_SIZE)*2);
+	ROM_paging_offs = (uint16 *)TGDSARM9Malloc(ROM_PAGING_MAX_SLOTS*sizeof(uint16));
 	if (!ROM_paging_offs)
 	{
 		printf("Not enough memory for ROM paging (2).\n");
 		while (1){}
 	}
-	memset(ROM_paging_offs, 0xFF, (ROM_PAGING_SIZE/PAGE_SIZE)*2);
+	memset(ROM_paging_offs, 0xFF, ROM_PAGING_MAX_SLOTS*sizeof(uint16));
 	ROM_paging_cur = 0;
 }
 
@@ -612,12 +636,7 @@ uint8 *	mem_checkReloadHiROM(int block){
 		uint32 cPC = ((S&0xFFFF) << 16)|(uint32)((sint32)PCptr+(sint32)SnesPCOffset);
 		uint32 PC_blk = ((cPC >> 13)&0x1FF) >> PAGE_OFFSET;
 		if (ROM_paging_offs[ROM_paging_cur] == PC_blk){
-			if (ROM_paging_cur < ((ROM_PAGING_SIZE/PAGE_SIZE)) ){
-				ROM_paging_cur++;
-			}
-			else{
-				ROM_paging_cur = 0;
-			}
+			mem_nextPagingSlot();
 		}
 		if (ROM_paging_offs[ROM_paging_cur] != 0xFFFF){
 			mem_removeCacheBlock(ROM_paging_offs[ROM_paging_cur]);
@@ -636,12 +655,7 @@ uint8 *	mem_checkReloadHiROM(int block){
 #endif	
 	mem_setCacheBlock(i, ptr); // Give Read-only memory
 
-	if (ROM_paging_cur < ((ROM_PAGING_SIZE/PAGE_SIZE)) ){
-		ROM_paging_cur++;
-	}
-	else{
-		ROM_paging_cur = 0;
-	}
+	mem_nextPagingSlot();
 	return ptr+(block&7)*8192-(block << 13);
 }
 
@@ -663,12 +677,7 @@ uint8 *	mem_checkReloadLoROM(int blockInPage, int blockInROM)
 		uint32 cPC = ((S&0xFFFF) << 16)|(uint32)((sint32)PCptr+(sint32)SnesPCOffset);
 		uint32 PC_blk = ((cPC >> 13)&0x1FF) >> PAGE_OFFSET;
 		if (ROM_paging_offs[ROM_paging_cur] == PC_blk){
-			if (ROM_paging_cur < ((ROM_PAGING_SIZE/PAGE_LOROM)) ){
-				ROM_paging_cur++;
-			}
-			else{
-				ROM_paging_cur = 0;
-			}
+			mem_nextPagingSlot();
 		}
 		if (ROM_paging_offs[ROM_paging_cur] < 4096){
 			mem_removeCacheBlock(ROM_paging_offs[ROM_paging_cur]);
@@ -686,12 +695,7 @@ uint8 *	mem_checkReloadLoROM(int blockInPage, int blockInROM)
 
 	mem_setCacheBlock(i, ptr); // Give Read-only memory
 
-	if (ROM_paging_cur < ((ROM_PAGING_SIZE/PAGE_LOROM)) ){
-		ROM_paging_cur++;
-	}
-	else{
-		ROM_paging_cur = 0;
-	}
+	mem_nextPagingSlot();
 	return romPageToLoROMSnesPage(ptr, blockInPage);
 }
 

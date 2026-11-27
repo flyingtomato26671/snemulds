@@ -48,6 +48,7 @@ GNU General Public License for more details.
 #define	PAGE_LOROM		((int)(PAGE_SIZE>>1))
 #define ROM_MAX_SIZE_NTRMODE	((3*1024*1024)-(PAGE_SIZE*9))
 #define ROM_MAX_SIZE_TWLMODE	((6*1024*1024)+(512*1024)) //Max ROM size: 6.5MB
+#define ROM_PAGING_MAX_SLOTS	(40)	//HiROM: 64K pages usable when the APU sample cache is off
 
 //LoROM streaming
 #define ROM_MAX_SIZE_NTRMODE_LOROM_PAGEMODE	((int) (768*1024) )			
