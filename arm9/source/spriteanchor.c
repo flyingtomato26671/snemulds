@@ -1,0 +1,151 @@
+//Anchored sprites, see spriteanchor.h
+
+#include <string.h>
+
+#include "common.h"
+#include "gfx.h"
+#include "spritecam.h"
+#include "spriteanchor.h"
+
+t_anchorSettings Anchors = { 1 };
+
+void SpriteAnchor_clear()
+{
+	int enabled = Anchors.enabled;
+	memset(&Anchors, 0, sizeof(Anchors));
+	Anchors.enabled = enabled;
+	GFX.Sprites_table_dirty = 1;
+}
+
+void SpriteAnchor_reset()
+{
+	SpriteAnchor_clear();
+	Anchors.enabled = 1;
+}
+
+static int SpriteAnchor_find(const t_camSprite *s)
+{
+	int i;
+	for (i = 0; i < Anchors.count; i++)
+	{
+		const t_anchor *a = &Anchors.list[i];
+		if (a->x == s->x && a->y == s->y && a->size == s->w && a->palette == s->palette)
+			return i;
+	}
+	return -1;
+}
+
+int SpriteAnchor_getGroup(int slot)
+{
+	t_camSprite s;
+	int i;
+	if (!SpriteCam_read(slot, &s))
+		return -1;
+	i = SpriteAnchor_find(&s);
+	return i < 0 ? -1 : Anchors.list[i].group;
+}
+
+int SpriteAnchor_toggle(int slot, int group)
+{
+	t_camSprite s;
+	int i;
+	if (!SpriteCam_read(slot, &s))
+		return 1;
+	i = SpriteAnchor_find(&s);
+	if (i >= 0)
+	{
+		if (Anchors.list[i].group == group)
+		{
+			Anchors.count--;
+			memmove(&Anchors.list[i], &Anchors.list[i+1], (Anchors.count-i)*sizeof(t_anchor));
+		}
+		else
+			Anchors.list[i].group = group;
+	}
+	else
+	{
+		t_anchor *a;
+		if (Anchors.count >= ANCHOR_MAX)
+			return 0;
+		a = &Anchors.list[Anchors.count++];
+		a->x = s.x;
+		a->y = s.y;
+		a->size = s.w;
+		a->palette = s.palette;
+		a->group = group;
+		a->unused = 0;
+	}
+	GFX.Sprites_table_dirty = 1;
+	return 1;
+}
+
+int SpriteAnchor_countGroup(int group)
+{
+	int i, n = 0;
+	for (i = 0; i < Anchors.count; i++)
+	{
+		if (Anchors.list[i].group == group)
+			n++;
+	}
+	return n;
+}
+
+static int SpriteAnchor_clamp(int v, int max)
+{
+	if (v > max)
+		return max;
+	if (v < -max)
+		return -max;
+	return v;
+}
+
+void SpriteAnchor_moveGroup(int group, int dx, int dy)
+{
+	Anchors.dx[group] = SpriteAnchor_clamp(Anchors.dx[group]+dx, ANCHOR_MAX_DX);
+	Anchors.dy[group] = SpriteAnchor_clamp(Anchors.dy[group]+dy, ANCHOR_MAX_DY);
+	GFX.Sprites_table_dirty = 1;
+}
+
+int SpriteAnchor_place(int slot, int *screenX, int *screenY, int *visible)
+{
+	t_camSprite s;
+	int i, group, x, y;
+	
+	if (!Anchors.enabled || Anchors.count == 0 || !SpriteCam_read(slot, &s))
+		return 0;
+	i = SpriteAnchor_find(&s);
+	if (i < 0)
+		return 0;
+	group = Anchors.list[i].group;
+	x = s.x + Anchors.dx[group];
+	y = s.y - ANCHOR_BASE_Y + 1 + Anchors.dy[group]; //+1 as in draw_sprites()
+	*screenX = x;
+	*screenY = y;
+	//DS sprite coordinates wrap around, so those outside the screen must be hidden
+	*visible = (x + s.w > 0 && x < 256 && y + s.h > 0 && y < 192);
+	return 1;
+}
+
+int SpriteAnchor_listAll(int *slots)
+{
+	t_camSprite s;
+	int keys[128];
+	int i, j, count = 0;
+	
+	for (i = 0; i < 128; i++)
+	{
+		int key;
+		if (!SpriteCam_read(i, &s))
+			continue;
+		key = (s.x + 512)*512 + s.y + 256;
+		for (j = count; j > 0 && keys[j-1] > key; j--)
+		{
+			keys[j] = keys[j-1];
+			slots[j] = slots[j-1];
+		}
+		keys[j] = key;
+		slots[j] = i;
+		count++;
+	}
+	return count;
+}

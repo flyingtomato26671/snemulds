@@ -17,7 +17,7 @@
 #include "main.h"
 #include "gamecfg.h"
 
-#define GAMECFG_MAX_SIZE	1024
+#define GAMECFG_MAX_SIZE	2560
 
 extern int _offsetY_tab[4];
 extern void PPU_ChangeLayerConf(int i);
@@ -41,6 +41,16 @@ static const t_gameKey gameKeys[] = {
 	KEY("YScroll", yscroll, 0, 3),
 	KEY("Scaling", scaled, 0, 2),
 	KEY("CamLostReturn", camLostReturn, 0, 1),
+	KEY("CamInstant", camInstant, 0, 1),
+	KEY("AnchorsEnabled", anchors.enabled, 0, 1),
+	KEY("AnchorGroup1X", anchors.dx[0], -ANCHOR_MAX_DX, ANCHOR_MAX_DX),
+	KEY("AnchorGroup1Y", anchors.dy[0], -ANCHOR_MAX_DY, ANCHOR_MAX_DY),
+	KEY("AnchorGroup2X", anchors.dx[1], -ANCHOR_MAX_DX, ANCHOR_MAX_DX),
+	KEY("AnchorGroup2Y", anchors.dy[1], -ANCHOR_MAX_DY, ANCHOR_MAX_DY),
+	KEY("AnchorGroup3X", anchors.dx[2], -ANCHOR_MAX_DX, ANCHOR_MAX_DX),
+	KEY("AnchorGroup3Y", anchors.dy[2], -ANCHOR_MAX_DY, ANCHOR_MAX_DY),
+	KEY("AnchorGroup4X", anchors.dx[3], -ANCHOR_MAX_DX, ANCHOR_MAX_DX),
+	KEY("AnchorGroup4Y", anchors.dy[3], -ANCHOR_MAX_DY, ANCHOR_MAX_DY),
 	KEY("CamFollow", cam.follow, 0, 1),
 	KEY("CamHasSprite", cam.hasSprite, 0, 1),
 	KEY("CamSlot", cam.slot, 0, 127),
@@ -84,6 +94,8 @@ void GameCfg_collect(t_gameSettings *s)
 	s->yscroll = CFG.YScroll; //the menu value, GFX.YScroll may belong to the sprite camera
 	s->scaled = CFG.Scaled;
 	s->camLostReturn = CFG.CamLostReturn;
+	s->camInstant = CFG.CamInstant;
+	s->anchors = Anchors;
 	SpriteCam_getState(&s->cam);
 	s->layersConf = CFG.LayersConf;
 	for (i = 0; i < 4; i++)
@@ -110,6 +122,8 @@ void GameCfg_apply(const t_gameSettings *s)
 	GFX.YScroll = _offsetY_tab[CFG.YScroll];
 	CFG.Scaled = s->scaled;
 	CFG.CamLostReturn = s->camLostReturn;
+	CFG.CamInstant = s->camInstant;
+	Anchors = s->anchors;
 	SpriteCam_setState(&s->cam);
 	
 	if (s->layersConf < 10)
@@ -184,6 +198,11 @@ int GameCfg_save()
 	len = sprintf(text, "# SNEmulDS game settings\n");
 	for (i = 0; i < NB_KEYS && len < GAMECFG_MAX_SIZE-40; i++)
 		len += sprintf(text+len, "%s=%d\n", gameKeys[i].name, VALUE(&s, i));
+	for (i = 0; i < s.anchors.count && len < GAMECFG_MAX_SIZE-40; i++)
+	{
+		const t_anchor *a = &s.anchors.list[i]; //group,x,y,size,palette
+		len += sprintf(text+len, "Anchor=%d,%d,%d,%d,%d\n", a->group, a->x, a->y, a->size, a->palette);
+	}
 	
 	FS_saveFileFatFS(path, text, len, false);
 	
@@ -202,16 +221,48 @@ void GameCfg_startupModeEnabled()
 	previous[KEY_MACRO] = 1;
 }
 
-//Overrides in s the settings found in the text. Returns a bit mask of the keys found
+//Adds an anchored sprite from "group,x,y,size,palette", ignoring invalid ones
+static void GameCfg_parseAnchor(const char *text, t_anchorSettings *anchors)
+{
+	static const int min[5] = { 0, -64, -64, 8, 0 };
+	static const int max[5] = { ANCHOR_GROUPS-1, 255, 255, 64, 7 };
+	int v[5], i;
+	t_anchor *a;
+	
+	for (i = 0; i < 5; i++)
+	{
+		char *numberEnd;
+		long n = strtol(text, &numberEnd, 10);
+		if (numberEnd == text || n < min[i] || n > max[i] || (i < 4 && *numberEnd != ','))
+			return;
+		v[i] = n;
+		text = numberEnd+1;
+	}
+	if (anchors->count >= ANCHOR_MAX)
+		return;
+	a = &anchors->list[anchors->count++];
+	a->group = v[0];
+	a->x = v[1];
+	a->y = v[2];
+	a->size = v[3];
+	a->palette = v[4];
+	a->unused = 0;
+}
+
+//Overrides in s the settings found in the text. Returns a bit mask of the first 32 keys found
 static unsigned int GameCfg_parse(char *text, t_gameSettings *s)
 {
 	unsigned int found = 0;
 	char *line = text;
+	s->anchors.count = 0;
+	memset(s->anchors.list, 0, sizeof(s->anchors.list));
 	while (*line)
 	{
 		char *end = line + strcspn(line, "\r\n");
 		char *equal = memchr(line, '=', end-line);
-		if (equal != NULL && line[0] != '#')
+		if (strncmp(line, "Anchor=", 7) == 0)
+			GameCfg_parseAnchor(line+7, &s->anchors);
+		else if (equal != NULL && line[0] != '#')
 		{
 			int i;
 			for (i = 0; i < NB_KEYS; i++)
@@ -224,7 +275,8 @@ static unsigned int GameCfg_parse(char *text, t_gameSettings *s)
 					if (numberEnd != equal+1 && v >= gameKeys[i].min && v <= gameKeys[i].max)
 					{
 						VALUE(s, i) = v;
-						found |= 1u << i;
+						if (i < 32)
+							found |= 1u << i;
 					}
 					break;
 				}

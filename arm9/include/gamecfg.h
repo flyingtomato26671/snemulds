@@ -3,14 +3,17 @@
 #define __gamecfg_h__
 
 #include "spritecam.h"
+#include "spriteanchor.h"
 
 //Every setting the user can change from the menus
 typedef struct {
 	//Screen menu
 	int hud, hudLayers, yscroll, scaled;
 	//Sprite camera menu
-	int camLostReturn;
+	int camLostReturn, camInstant;
 	t_spriteCamState cam;
+	//Anchored sprites menu
+	t_anchorSettings anchors;
 	//Layers menu
 	int layersConf, layerPr[4], layersOn;
 	//Options menu

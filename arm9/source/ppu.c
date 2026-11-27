@@ -32,6 +32,7 @@ GNU General Public License for more details.
 #include "guiTGDS.h"
 #include "dmaTGDS.h"
 #include "engine.h"
+#include "spriteanchor.h"
 
 __attribute__((section(".dtcm")))
 uint32 bittab[256];
@@ -1262,6 +1263,7 @@ void draw_sprites(/*unsigned char pf*/)
 		 /*(GFX.spr_info[i].pos_x || GFX.spr_info[i].pos_y || GFX.spr_info[i].fst_tile
 		 || GFX.spr_info[i].palette || GFX.spr_info[i].flip))*/
 		{
+			int anchorHidden = 0;
 			sprite.X = GFX.spr_info[i].pos_x+SPRITE_ADD_X(i);
 			if (CFG.Scaled)
 			{
@@ -1281,6 +1283,14 @@ void draw_sprites(/*unsigned char pf*/)
 			{
 				sprite.flip = GFX.spr_info[i].flip;
 				sprite.Y = GFX.spr_info[i].pos_y-GFX.YScroll+1; // +1 seems okay
+				
+				int anchorX, anchorY, anchorVisible;
+				if (SpriteAnchor_place(i, &anchorX, &anchorY, &anchorVisible))
+				{
+					sprite.X = anchorX;
+					sprite.Y = anchorY;
+					anchorHidden = !anchorVisible;
+				}
 			}
 			sprite.tile_index = CONVERT_SPR_TILE(GFX.spr_info[i].fst_tile)+(GFX.spr_bank<<4);
 			
@@ -1384,6 +1394,8 @@ void draw_sprites(/*unsigned char pf*/)
 			}
 			((uint32 *)OAM)[i*2] = ((uint32 *)&sprite)[0];
 			((uint32 *)OAM)[i*2+1] = ((uint32 *)&sprite)[1];
+			if (anchorHidden)
+				OAM[i*4] = (OAM[i*4] & ~0x0300) | 0x0200; //disabled
 
 		}
 		else

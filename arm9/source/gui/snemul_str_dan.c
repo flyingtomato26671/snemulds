@@ -133,5 +133,27 @@ sint8*  g_snemulds_str_dan[] =
 		"Turn scaling off first. B: back",	/* 123 */
 		"Game settings saved",	/* 124 */
 		"ERROR: could not save settings",	/* 125 */
+		"Motion:",	/* 126 */
+		"smooth",	/* 127 */
+		"instant",	/* 128 */
+		"Anchored sprites",	/* 129 */
+		"Anchor and move sprites",	/* 130 */
+		"Anchoring enabled",	/* 131 */
+		"Remove all",	/* 132 */
+		"Anchored sprites: %d",	/* 133 */
+		"Only works without scaling",	/* 134 */
+		"[CHOOSE]  group %d of 4",	/* 135 */
+		"[MOVE]  group %d of 4",	/* 136 */
+		"Sprites in group: %d",	/* 137 */
+		"Offset  X:%d  Y:%d",	/* 138 */
+		"D-PAD: move  (R: faster)",	/* 139 */
+		"X: offset 0   Y: choose",	/* 140 */
+		"No sprites on screen",	/* 141 */
+		"List full (32 sprites)",	/* 142 */
+		"This sprite: not anchored",	/* 143 */
+		"This sprite: group %d",	/* 144 */
+		"LEFT/RIGHT: sprite  L/R: group",	/* 145 */
+		"A: anchor/release   Y: move",	/* 146 */
+		"START: accept   B: cancel",	/* 147 */
 };
 

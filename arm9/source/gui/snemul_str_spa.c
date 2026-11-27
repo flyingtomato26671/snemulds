@@ -133,4 +133,26 @@ sint8*  g_snemulds_str_spa[] =
 		"Quita el escalado primero. B: volver",	/* 123 */
 		"Ajustes del juego guardados",	/* 124 */
 		"ERROR: no se pudo guardar",	/* 125 */
+		"Movimiento:",	/* 126 */
+		"suave",	/* 127 */
+		"instantaneo",	/* 128 */
+		"Sprites anclados",	/* 129 */
+		"Anclar y mover sprites",	/* 130 */
+		"Anclado activado",	/* 131 */
+		"Quitar todos",	/* 132 */
+		"Sprites anclados: %d",	/* 133 */
+		"Solo funciona sin escalado",	/* 134 */
+		"[ELEGIR]  grupo %d de 4",	/* 135 */
+		"[MOVER]  grupo %d de 4",	/* 136 */
+		"Sprites en el grupo: %d",	/* 137 */
+		"Ajuste  X:%d  Y:%d",	/* 138 */
+		"CRUZ: mover  (R: rapido)",	/* 139 */
+		"X: ajuste 0   Y: elegir",	/* 140 */
+		"No hay sprites en pantalla",	/* 141 */
+		"Lista llena (32 sprites)",	/* 142 */
+		"Este sprite: libre",	/* 143 */
+		"Este sprite: grupo %d",	/* 144 */
+		"IZQ/DER: sprite  L/R: grupo",	/* 145 */
+		"A: anclar/soltar   Y: mover",	/* 146 */
+		"START: aceptar   B: cancelar",	/* 147 */
 };

@@ -133,5 +133,27 @@ sint8*  g_snemulds_str_cat[] =
 		"Treu l'escalat primer. B: tornar",	/* 123 */
 		"Ajustes del joc desats",	/* 124 */
 		"ERROR: no s'ha pogut desar",	/* 125 */
+		"Moviment:",	/* 126 */
+		"suau",	/* 127 */
+		"instantani",	/* 128 */
+		"Sprites ancorats",	/* 129 */
+		"Ancorar i moure sprites",	/* 130 */
+		"Ancoratge activat",	/* 131 */
+		"Treure tots",	/* 132 */
+		"Sprites ancorats: %d",	/* 133 */
+		"Nomes funciona sense escalat",	/* 134 */
+		"[TRIAR]  grup %d de 4",	/* 135 */
+		"[MOURE]  grup %d de 4",	/* 136 */
+		"Sprites al grup: %d",	/* 137 */
+		"Ajust  X:%d  Y:%d",	/* 138 */
+		"CREUETA: moure (R: rapid)",	/* 139 */
+		"X: ajust 0   Y: triar",	/* 140 */
+		"No hi ha sprites",	/* 141 */
+		"Llista plena (32 sprites)",	/* 142 */
+		"Aquest sprite: lliure",	/* 143 */
+		"Aquest sprite: grup %d",	/* 144 */
+		"ESQ/DRETA: sprite L/R: grup",	/* 145 */
+		"A: ancorar/deixar  Y: moure",	/* 146 */
+		"START: acceptar  B: cancelar",	/* 147 */
 };
 

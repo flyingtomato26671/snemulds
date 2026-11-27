@@ -201,6 +201,7 @@ int initSNESEmpty(bool * firstTime, u32 inApuCacheSamples, bool inApuCacheSample
 	CFG.BG3Squish = 0;
 	CFG.HUDLayers = HUD_LAYERS_DEFAULT;
 	CFG.CamLostReturn = 0;
+	CFG.CamInstant = 0;
 	CFG.WaitVBlank = 0;
 	CFG.YScroll = 0;
 	CFG.Scaled = 0;

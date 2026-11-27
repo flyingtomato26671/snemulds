@@ -6,6 +6,15 @@
 extern "C" {
 #endif
 
+//A sprite of the SNES picture
+typedef struct {
+	int slot, tile, palette, w, h;
+	int x, y;
+} t_camSprite;
+
+//Reads an OAM slot, returns 0 if it isn't shown
+extern int	SpriteCam_read(int i, t_camSprite *s);
+
 //What is needed to find the selected sprite again, to save it with the game settings
 typedef struct {
 	int follow, hasSprite;

@@ -17,11 +17,6 @@
 
 extern int _offsetY_tab[4];
 
-typedef struct {
-	int slot, tile, palette, w, h;
-	int x, y;
-} t_camSprite;
-
 static t_camSprite	camTarget;		//last known state of the followed sprite
 static int			camHasTarget = 0;
 static int			camSelectedSlot, camSelectedTile;
@@ -31,7 +26,7 @@ static int			camControlling = 0;
 static int			camLostFrames = 0;
 
 //Reads an OAM slot, returns 0 if it isn't shown
-static int SpriteCam_read(int i, t_camSprite *s)
+int SpriteCam_read(int i, t_camSprite *s)
 {
 	//small/large sizes for each value of OBSEL (register 0x2101) bits 5..7
 	static const unsigned char sizes[8][2] = { {8,16}, {8,32}, {8,64}, {16,32}, {16,64}, {32,64}, {16,32}, {16,32} };
@@ -266,10 +261,13 @@ void SpriteCam_update()
 	if (wanted > maxScroll)
 		wanted = maxScroll;
 	
-	if (wanted > scroll + CAM_MAX_STEP)
-		wanted = scroll + CAM_MAX_STEP;
-	if (wanted < scroll - CAM_MAX_STEP)
-		wanted = scroll - CAM_MAX_STEP;
+	if (!CFG.CamInstant) //smooth: limit the speed
+	{
+		if (wanted > scroll + CAM_MAX_STEP)
+			wanted = scroll + CAM_MAX_STEP;
+		if (wanted < scroll - CAM_MAX_STEP)
+			wanted = scroll - CAM_MAX_STEP;
+	}
 	
 	if (wanted != scroll)
 	{

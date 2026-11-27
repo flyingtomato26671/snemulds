@@ -52,6 +52,7 @@ struct s_cfg
   int	BG3Squish;
   int	HUDLayers;	//Layers moved by the HUD option: bit 0 = layer 1 (BG1), bit 1 = layer 2, bit 2 = layer 3
   int	YScroll;
+  int	CamInstant; //sprite camera: 0=smooth, 1=instant
   int	CamLostReturn; //sprite camera: when the sprite is lost, 0=freeze, 1=go back to YScroll
   int	WaitVBlank; //[VBlank disabled]: CFG.WaitVBlank == 0; / [VBlank fast]: CFG.WaitVBlank = 1; / [VBlank full]: CFG.WaitVBlank = 2;
   bool	LargeROM;
