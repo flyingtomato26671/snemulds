@@ -155,4 +155,11 @@ sint8*  g_snemulds_str_spa[] =
 		"IZQ/DER: sprite  L/R: grupo",	/* 145 */
 		"A: anclar/soltar   Y: mover",	/* 146 */
 		"START: aceptar   B: cancelar",	/* 147 */
+		"Saltar esperas:",	/* 148 */
+		"No",	/* 149 */
+		"Seguro",	/* 150 */
+		"Agresivo",	/* 151 */
+		"X: altura: solo igual",	/* 152 */
+		"X: altura: +/-%d",	/* 153 */
+		"X: altura: cualquiera",	/* 154 */
 };

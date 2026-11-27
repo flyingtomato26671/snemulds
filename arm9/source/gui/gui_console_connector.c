@@ -59,6 +59,7 @@ GNU General Public License for more details.
 #include "fileBrowse.h"	//generic template functions from TGDS: maintain 1 source, whose changes are globally accepted by all TGDS Projects.
 #include "spritecam.h"
 #include "gamecfg.h"
+#include "idleloop.h"
 #include "spriteanchor.h"
 
 ////////[For custom Console implementation]:////////
@@ -1245,6 +1246,13 @@ static void printAnchorEditor(int moving, int group, int slot, int count, int fu
 		printf("%s", GUI.string[IDS_ANCHOR_T_NO_SPRITES]);
 	else
 	{
+		int range = SpriteAnchor_rangePixels(group);
+		if (range == 0)
+			printf("%s", GUI.string[IDS_ANCHOR_T_RANGE_EXACT]);
+		else if (range > 0)
+			printf(GUI.string[IDS_ANCHOR_T_RANGE_PIXELS], range);
+		else
+			printf("%s", GUI.string[IDS_ANCHOR_T_RANGE_ANY]);
 		int spriteGroup = SpriteAnchor_getGroup(slot);
 		if (full)
 			printf("%s", GUI.string[IDS_ANCHOR_T_FULL]);
@@ -1362,6 +1370,11 @@ static void editAnchoredSprites()
 			{
 				current = (current + ((pressed & KEY_RIGHT) ? 1 : count-1)) % count;
 				frame = 0;
+				redraw = 1;
+			}
+			if (pressed & KEY_X)
+			{
+				SpriteAnchor_nextRange(group);
 				redraw = 1;
 			}
 			if (count > 0 && (pressed & KEY_A))
@@ -1531,6 +1544,14 @@ int OptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
 			}
 			return 1;
 		}break;	
+		case 4: // Wait loop skipping
+			CFG.WaitSkip = (int)arg >> 24;
+			if(CFG.WaitSkip > WAIT_SKIP_AGGRESSIVE){
+				CFG.WaitSkip = WAIT_SKIP_OFF;
+			}
+			IdleLoop_setMode(CFG.WaitSkip);
+			return 1;
+		
 		case 5: // Automatic SRAM saving
 			CFG.EnableSRAM = (int)arg >> 24;
 			return 1;
@@ -1615,6 +1636,11 @@ t_GUIScreen *buildOptionsMenu(){
 	GUI_linkObject(scr, 2, GUI_STATIC_LEFT(IDS_GBA_MACRO_MODE, 0), GUIStaticEx_handler);
 	GUI_setZone   (scr, 8, px, py, px+16, py+16); // GBA Macro Mode button
 	GUI_linkObject(scr, 8, GUI_CHOICE(IDS_CHECK, 2, GUI.GBAMacroMode), GUIChoiceButton_handler);
+	
+	GUI_setZone   (scr, 10, 0, 150, 104, 150+16); // static
+	GUI_linkObject(scr, 10, GUI_STATIC_LEFT(IDS_WAIT_SKIP, 0), GUIStaticEx_handler);
+	GUI_setZone   (scr, 4, 104, 150, 256, 150+16); // Wait loop skipping
+	GUI_linkObject(scr, 4, GUI_CHOICE(IDS_WAIT_SKIP+1, 3, CFG.WaitSkip), GUIChoiceButton_handler);
 	
 	// Three elements
 	GUI_setZone(scr, 13, 0, 192-20, 0+88, 192);

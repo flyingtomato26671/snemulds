@@ -2274,38 +2274,7 @@ SBCD_m1:
 .macro CheckWaitAddress
 	ldr		r1, CPU_speedhack
 	cmp		r1,	#0
-	beq		3f
-
-	@ archeide: First, save Loop address
-	str		SnesPC,	CPU_LoopAddress
-
-	@ archeide: Short loop detection, a loop with only 2 instr 
-/*	sub		r0, r2, SnesPC
-	cmp		r0, #4
-	bls		4f		@ do addition check there
-@	b		3f*/
-
- 	@ archeide: Buggy Interrupt Loop Detection
-    ldr		r0, CPU_WaitAddress
-    cmp		SnesPC,	r0
-    bne		3f
-	b		5f    
-
-4:
-	@ archeide: Short loop additionnal checker, seems not enough for ALLSTARS
-	ldr		r0, =OpcShortLoop
-	ldrb	r1, [SnesPC]
-	ldrb	r0, [r0, r1]
-	cmp		r0, #0
-	beq		3f		  
-5:    
-	@ Skip execution to next event
-    mov     SnesCYCLES, SnesCYCLES, lsl #(32-CYCLE_SHIFT)
-    mov     SnesCYCLES, SnesCYCLES, lsr #(32-CYCLE_SHIFT)
-    ldr		r0, =CPU_NextCycles
-    ldr		r0, [r0]        
-   	sub		SnesCYCLES, SnesCYCLES, r0
-3:
+	blne	WaitLoopSkip		@ lr is free here, OpcodeFetch loads it again
 .endm
 
 .macro OpBRA mode, pcinc, cycles

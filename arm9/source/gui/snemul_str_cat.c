@@ -155,5 +155,12 @@ sint8*  g_snemulds_str_cat[] =
 		"ESQ/DRETA: sprite L/R: grup",	/* 145 */
 		"A: ancorar/deixar  Y: moure",	/* 146 */
 		"START: acceptar  B: cancelar",	/* 147 */
+		"Saltar esperes:",	/* 148 */
+		"No",	/* 149 */
+		"Segur",	/* 150 */
+		"Agressiu",	/* 151 */
+		"X: alcada: nomes igual",	/* 152 */
+		"X: alcada: +/-%d",	/* 153 */
+		"X: alcada: qualsevol",	/* 154 */
 };
 

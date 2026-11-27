@@ -54,6 +54,7 @@ struct s_cfg
   int	YScroll;
   int	CamInstant; //sprite camera: 0=smooth, 1=instant
   int	CamLostReturn; //sprite camera: when the sprite is lost, 0=freeze, 1=go back to YScroll
+	int		WaitSkip;		//see idleloop.h
   int	WaitVBlank; //[VBlank disabled]: CFG.WaitVBlank == 0; / [VBlank fast]: CFG.WaitVBlank = 1; / [VBlank full]: CFG.WaitVBlank = 2;
   bool	LargeROM;
   

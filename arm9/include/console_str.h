@@ -125,6 +125,10 @@ GNU General Public License for more details.
 #define IDS_ANCHOR_T_CHANGE	145
 #define IDS_ANCHOR_T_TOGGLE	146
 #define IDS_ANCHOR_T_END	147
+#define IDS_WAIT_SKIP	148	//followed by its 3 values
+#define IDS_ANCHOR_T_RANGE_EXACT	152
+#define IDS_ANCHOR_T_RANGE_PIXELS	153
+#define IDS_ANCHOR_T_RANGE_ANY	154
 
 #ifdef __cplusplus
 extern "C" {

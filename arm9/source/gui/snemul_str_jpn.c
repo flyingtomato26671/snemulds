@@ -155,4 +155,11 @@ sint8*  g_snemulds_str_jpn[] =
 		"LEFT/RIGHT: sprite  L/R: group",	/* 145 */
 		"A: anchor/release   Y: move",	/* 146 */
 		"START: accept   B: cancel",	/* 147 */
+		"Skip waits:",	/* 148 */
+		"Off",	/* 149 */
+		"Safe",	/* 150 */
+		"Aggressive",	/* 151 */
+		"X: height: same only",	/* 152 */
+		"X: height: +/-%d",	/* 153 */
+		"X: height: any",	/* 154 */
 };

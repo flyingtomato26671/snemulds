@@ -45,6 +45,7 @@
 #include "nds_cp15_misc.h"
 #include "soundTGDS.h"
 #include "special_mpu_settings.h"
+#include "idleloop.h"
 #include "snemul_cfg.h"
 #include "TGDSMemoryAllocator.h"
 #include "TGDS_threads.h"
@@ -436,12 +437,14 @@ bool loadROM(char *name, int confirm){
 		printf("Normal NTR Mem.");
 	}
 	
+	//Default for the wait loop skipping, the game's own settings may change it
 	if(strncmpi((char*)&titleRead[0], "MEGAMAN 7", 9) == 0){
-		CPU_speedhack = 2; //Full Speedhacks: //3 -> Cycles + Interrupts
+		CFG.WaitSkip = WAIT_SKIP_AGGRESSIVE;
 	}
 	else{
-		CPU_speedhack = 0; //Speedhacks disabled.
+		CFG.WaitSkip = WAIT_SKIP_OFF;
 	}
+	IdleLoop_setMode(CFG.WaitSkip);
 	
 	//APU cached samples feature--
 	//NTR mode:

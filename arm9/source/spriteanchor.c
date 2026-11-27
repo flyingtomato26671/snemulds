@@ -23,16 +23,45 @@ void SpriteAnchor_reset()
 	Anchors.enabled = 1;
 }
 
+int SpriteAnchor_rangePixels(int group)
+{
+	static const int pixels[ANCHOR_RANGES] = { 0, 16, 32, 64, -1 };
+	return pixels[Anchors.vrange[group]];
+}
+
+void SpriteAnchor_nextRange(int group)
+{
+	Anchors.vrange[group] = (Anchors.vrange[group]+1) % ANCHOR_RANGES;
+	GFX.Sprites_table_dirty = 1;
+}
+
+//Does this anchor recognise the sprite? Returns the height difference, or -1 if it doesn't
+static int SpriteAnchor_distance(const t_anchor *a, const t_camSprite *s)
+{
+	int range, distance;
+	if (a->x != s->x || a->size != s->w || a->palette != s->palette)
+		return -1;
+	distance = s->y > a->y ? s->y - a->y : a->y - s->y;
+	range = SpriteAnchor_rangePixels(a->group);
+	if (range >= 0 && distance > range)
+		return -1;
+	return distance;
+}
+
+//The closest anchor recognising the sprite, so one made at its exact place wins
 static int SpriteAnchor_find(const t_camSprite *s)
 {
-	int i;
+	int i, best = -1, bestDistance = 0;
 	for (i = 0; i < Anchors.count; i++)
 	{
-		const t_anchor *a = &Anchors.list[i];
-		if (a->x == s->x && a->y == s->y && a->size == s->w && a->palette == s->palette)
-			return i;
+		int distance = SpriteAnchor_distance(&Anchors.list[i], s);
+		if (distance >= 0 && (best < 0 || distance < bestDistance))
+		{
+			best = i;
+			bestDistance = distance;
+		}
 	}
-	return -1;
+	return best;
 }
 
 int SpriteAnchor_getGroup(int slot)
@@ -52,16 +81,20 @@ int SpriteAnchor_toggle(int slot, int group)
 	if (!SpriteCam_read(slot, &s))
 		return 1;
 	i = SpriteAnchor_find(&s);
-	if (i >= 0)
+	if (i >= 0 && Anchors.list[i].group == group)
 	{
-		if (Anchors.list[i].group == group)
+		//release it: every anchor of the group recognising it has to go
+		for (i = Anchors.count-1; i >= 0; i--)
 		{
-			Anchors.count--;
-			memmove(&Anchors.list[i], &Anchors.list[i+1], (Anchors.count-i)*sizeof(t_anchor));
+			if (Anchors.list[i].group == group && SpriteAnchor_distance(&Anchors.list[i], &s) >= 0)
+			{
+				Anchors.count--;
+				memmove(&Anchors.list[i], &Anchors.list[i+1], (Anchors.count-i)*sizeof(t_anchor));
+			}
 		}
-		else
-			Anchors.list[i].group = group;
 	}
+	else if (i >= 0 && Anchors.list[i].y == s.y)
+		Anchors.list[i].group = group;
 	else
 	{
 		t_anchor *a;

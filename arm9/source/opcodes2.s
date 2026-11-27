@@ -703,6 +703,53 @@ CPU_LoopAddress:		  .word	0
 
     .ltorg
 
+@-------------------------------------------------------------------------
+@ Wait loop skipping, called after a branch when CPU_speedhack is not 0
+@   r1 = CPU_speedhack, r2 = address of the branch, SnesPC = where it went
+@ It may change r0-r2
+@-------------------------------------------------------------------------
+.GLOBAL WaitLoopSkip
+WaitLoopSkip:
+	tst		r1, #4
+	bne		WaitLoopSkipSafe
+
+	@ archeide: original detector. First, save Loop address
+	str		SnesPC,	CPU_LoopAddress
+
+	@ archeide: Buggy Interrupt Loop Detection
+	ldr		r0, CPU_WaitAddress
+	cmp		SnesPC,	r0
+	bxne	lr
+
+	@ Skip execution to next event
+	mov		SnesCYCLES, SnesCYCLES, lsl #(32-CYCLE_SHIFT)
+	mov		SnesCYCLES, SnesCYCLES, lsr #(32-CYCLE_SHIFT)
+	ldr		r0, =CPU_NextCycles
+	ldr		r0, [r0]
+	sub		SnesCYCLES, SnesCYCLES, r0
+	bx		lr
+
+WaitLoopSkipSafe:
+	@ only short backward branches (this also rejects branches not taken)
+	sub		r1, r2, SnesPC
+	cmp		r1, #7
+	bxhi	lr
+	cmp		r1, #1				@ a single 1 byte instruction is never a wait
+	bxeq	lr
+
+	stmfd	sp!, {r3, r12, lr}	@ odd count: leaves the stack aligned for C code
+	mov		r0, SnesPC
+	mov		r2, SnesMXDI
+	mov		r3, SnesD
+	bl		IdleLoop_check
+	cmp		r0, #0
+	ldmfd	sp!, {r3, r12, lr}
+	movne	SnesCYCLES, SnesCYCLES, lsl #(32-CYCLE_SHIFT)
+	movne	SnesCYCLES, SnesCYCLES, lsr #(32-CYCLE_SHIFT)
+	bx		lr
+
+	.ltorg
+
 BRA_m0x0:   BRA_m0x1:   BRA_m1x0:   BRA_m1x1:   OpBRA   NA, 2, 2
 BCC_m0x0:   BCC_m0x1:   BCC_m1x0:   BCC_m1x1:   OpBR    SnesFlagC, 0, 2, 2
 BCS_m0x0:   BCS_m0x1:   BCS_m1x0:   BCS_m1x1:   OpBR    SnesFlagC, 1, 2, 2

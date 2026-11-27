@@ -16,6 +16,7 @@
 #include "guiTGDS.h"
 #include "main.h"
 #include "gamecfg.h"
+#include "idleloop.h"
 
 #define GAMECFG_MAX_SIZE	2560
 
@@ -51,6 +52,10 @@ static const t_gameKey gameKeys[] = {
 	KEY("AnchorGroup3Y", anchors.dy[2], -ANCHOR_MAX_DY, ANCHOR_MAX_DY),
 	KEY("AnchorGroup4X", anchors.dx[3], -ANCHOR_MAX_DX, ANCHOR_MAX_DX),
 	KEY("AnchorGroup4Y", anchors.dy[3], -ANCHOR_MAX_DY, ANCHOR_MAX_DY),
+	KEY("AnchorGroup1Range", anchors.vrange[0], 0, ANCHOR_RANGES-1),
+	KEY("AnchorGroup2Range", anchors.vrange[1], 0, ANCHOR_RANGES-1),
+	KEY("AnchorGroup3Range", anchors.vrange[2], 0, ANCHOR_RANGES-1),
+	KEY("AnchorGroup4Range", anchors.vrange[3], 0, ANCHOR_RANGES-1),
 	KEY("CamFollow", cam.follow, 0, 1),
 	KEY("CamHasSprite", cam.hasSprite, 0, 1),
 	KEY("CamSlot", cam.slot, 0, 127),
@@ -65,6 +70,7 @@ static const t_gameKey gameKeys[] = {
 	KEY("LayersEnabled", layersOn, 0, 31),
 	KEY("Sound", sound, 0, 1),
 	KEY("Speed", speed, 0, 2),
+	KEY("WaitSkip", waitSkip, 0, 2),
 	KEY("TilePriorityBG", tilePriorityBG, -1, 3),
 	KEY("BlankTile", blankTile, 0, 999),
 	KEY("SpritePriority1", spritePr[0], 0, 3),
@@ -106,6 +112,7 @@ void GameCfg_collect(t_gameSettings *s)
 	s->layersOn = CFG.BG_Layer & 0x1F;
 	s->sound = CFG.Sound_output ? 1 : 0;
 	s->speed = CFG.WaitVBlank;
+	s->waitSkip = CFG.WaitSkip;
 	s->sramSaving = CFG.EnableSRAM ? 1 : 0;
 	s->gbaMacroMode = GUI.GBAMacroMode ? 1 : 0;
 	s->tilePriorityBG = CFG.TilePriorityBG;
@@ -146,6 +153,8 @@ void GameCfg_apply(const t_gameSettings *s)
 		APU_pause();
 	}
 	CFG.WaitVBlank = s->speed;
+	CFG.WaitSkip = s->waitSkip;
+	IdleLoop_setMode(CFG.WaitSkip);
 	CFG.EnableSRAM = s->sramSaving;
 	GUI.GBAMacroMode = s->gbaMacroMode;
 	
