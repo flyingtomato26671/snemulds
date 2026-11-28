@@ -1530,12 +1530,8 @@ int OptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
 			GUI_switchScreen(scr);
 			return 0;
 		}
-		case 2: // Sound
-			APU_pause();
-			CFG.Sound_output = (int)arg >> 24;
-			if (!CFG.Sound_output)
-				APU_clear();
-			APU_pause();
+		case 2: // Speed limit
+			CFG.SpeedLimit = (int)arg >> 24;
 			return 1;
 		case 3:{ // Speed
 			CFG.WaitVBlank = ((int)arg >> 24);
@@ -1596,22 +1592,18 @@ int OptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
 
 
 t_GUIScreen *buildOptionsMenu(){
-	t_GUIScreen *scr = GUI_newScreen(16);
+	t_GUIScreen *scr = GUI_newScreen(18);
 	
 	GUI_setZone   (scr, 7, 0, 0, 256, 24); // Title zone
 	GUI_linkObject(scr, 7, (void *)IDS_OPTIONS, GUIStatic_handler);
 
-	GUI_setZone   (scr, 0, 0, 28, 124, 28+52); // -> Layers menu
+	GUI_setZone   (scr, 0, 0, 28, 124, 28+34); // -> Layers menu
 	GUI_linkObject(scr, 0, GUI_PARAM(IDS_SCREEN), GUIStrButton_handler);
 	
 	//"Options -> Backgrouns & Sprites Options" SEGFAULTS
-	GUI_setZone   (scr, 1, 132, 28, 256, 28+52); // -> Layers menu
+	GUI_setZone   (scr, 1, 132, 28, 256, 28+34); // -> Layers menu
 	GUI_linkObject(scr, 1, GUI_PARAM(IDS_LAYERS), GUIStrButton_handler);	
 	
-	GUI_setZone   (scr, 2, 0, 84, 16, 84+16); // Sound Check button
-	GUI_linkObject(scr, 2, GUI_CHOICE(IDS_CHECK, 2, CFG.Sound_output), GUIChoiceButton_handler);
-	GUI_setZone   (scr, 8, 24, 84, 100, 84+16); // Sound
-	GUI_linkObject(scr, 8, GUI_STATIC_LEFT(IDS_SOUND, 0), GUIStaticEx_handler);
 	
 	GUI_setZone   (scr, 9, 0, 104, 80, 104+16); // static
 	GUI_linkObject(scr, 9, GUI_STATIC_LEFT(IDS_SPEED, 0), GUIStaticEx_handler);
@@ -1632,8 +1624,8 @@ t_GUIScreen *buildOptionsMenu(){
 	
 	int py = 131;
 	int px = 240;
-	GUI_setZone   (scr, 2, py + 28 /*px widget coord*/, py  /*py widget coord*/, 256, py+16); // GBA Macro Mode Auto order 
-	GUI_linkObject(scr, 2, GUI_STATIC_LEFT(IDS_GBA_MACRO_MODE, 0), GUIStaticEx_handler);
+	GUI_setZone   (scr, 16, py + 28 /*px widget coord*/, py  /*py widget coord*/, 256, py+16); // GBA Macro Mode Auto order 
+	GUI_linkObject(scr, 16, GUI_STATIC_LEFT(IDS_GBA_MACRO_MODE, 0), GUIStaticEx_handler);
 	GUI_setZone   (scr, 8, px, py, px+16, py+16); // GBA Macro Mode button
 	GUI_linkObject(scr, 8, GUI_CHOICE(IDS_CHECK, 2, GUI.GBAMacroMode), GUIChoiceButton_handler);
 	
@@ -1641,6 +1633,11 @@ t_GUIScreen *buildOptionsMenu(){
 	GUI_linkObject(scr, 10, GUI_STATIC_LEFT(IDS_WAIT_SKIP, 0), GUIStaticEx_handler);
 	GUI_setZone   (scr, 4, 104, 150, 256, 150+16); // Wait loop skipping
 	GUI_linkObject(scr, 4, GUI_CHOICE(IDS_WAIT_SKIP+1, 3, CFG.WaitSkip), GUIChoiceButton_handler);
+	
+	GUI_setZone   (scr, 2, 0, 66, 16, 66+16); // Speed limit check button
+	GUI_linkObject(scr, 2, GUI_CHOICE(IDS_CHECK, 2, CFG.SpeedLimit), GUIChoiceButton_handler);
+	GUI_setZone   (scr, 17, 24, 66, 256, 66+16); // static
+	GUI_linkObject(scr, 17, GUI_STATIC_LEFT(IDS_SPEED_LIMIT, 0), GUIStaticEx_handler);
 	
 	// Three elements
 	GUI_setZone(scr, 13, 0, 192-20, 0+88, 192);
@@ -1654,6 +1651,11 @@ t_GUIScreen *buildOptionsMenu(){
 		scr->zones[i].keymask = KEY_A;
 	}
 	scr->zones[7].font = &trebuchet_9_font;
+	for (i = 16; i < 18; i++)
+	{
+		scr->zones[i].font = &smallfont_7_font;
+		scr->zones[i].keymask = KEY_A;
+	}
 	for (i = 13; i < 16; i++)
 		scr->zones[i].font = &trebuchet_9_font;	
 	

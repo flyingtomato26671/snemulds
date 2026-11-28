@@ -71,6 +71,7 @@ static const t_gameKey gameKeys[] = {
 	KEY("Sound", sound, 0, 1),
 	KEY("Speed", speed, 0, 2),
 	KEY("WaitSkip", waitSkip, 0, 2),
+	KEY("SpeedLimit", speedLimit, 0, 1),
 	KEY("TilePriorityBG", tilePriorityBG, -1, 3),
 	KEY("BlankTile", blankTile, 0, 999),
 	KEY("SpritePriority1", spritePr[0], 0, 3),
@@ -113,6 +114,7 @@ void GameCfg_collect(t_gameSettings *s)
 	s->sound = CFG.Sound_output ? 1 : 0;
 	s->speed = CFG.WaitVBlank;
 	s->waitSkip = CFG.WaitSkip;
+	s->speedLimit = CFG.SpeedLimit;
 	s->sramSaving = CFG.EnableSRAM ? 1 : 0;
 	s->gbaMacroMode = GUI.GBAMacroMode ? 1 : 0;
 	s->tilePriorityBG = CFG.TilePriorityBG;
@@ -154,6 +156,7 @@ void GameCfg_apply(const t_gameSettings *s)
 	}
 	CFG.WaitVBlank = s->speed;
 	CFG.WaitSkip = s->waitSkip;
+	CFG.SpeedLimit = s->speedLimit;
 	IdleLoop_setMode(CFG.WaitSkip);
 	CFG.EnableSRAM = s->sramSaving;
 	GUI.GBAMacroMode = s->gbaMacroMode;

@@ -162,4 +162,5 @@ sint8*  g_snemulds_str_spa[] =
 		"X: altura: solo igual",	/* 152 */
 		"X: altura: +/-%d",	/* 153 */
 		"X: altura: cualquiera",	/* 154 */
+		"Limitar a velocidad normal",	/* 155 */
 };

@@ -17,7 +17,7 @@ typedef struct {
 	//Layers menu
 	int layersConf, layerPr[4], layersOn;
 	//Options menu
-	int sound, speed, waitSkip, sramSaving, gbaMacroMode;
+	int sound, speed, waitSkip, speedLimit, sramSaving, gbaMacroMode;
 	//GFX config menu
 	int tilePriorityBG, bg3TilePriority, blankTile, spritePr[4];
 } t_gameSettings;

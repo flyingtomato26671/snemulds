@@ -162,4 +162,5 @@ sint8*  g_snemulds_str_pol[] =
 		"X: height: same only",	/* 152 */
 		"X: height: +/-%d",	/* 153 */
 		"X: height: any",	/* 154 */
+		"Limit to normal speed",	/* 155 */
 };

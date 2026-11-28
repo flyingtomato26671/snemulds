@@ -162,5 +162,6 @@ sint8*  g_snemulds_str_cat[] =
 		"X: alcada: nomes igual",	/* 152 */
 		"X: alcada: +/-%d",	/* 153 */
 		"X: alcada: qualsevol",	/* 154 */
+		"Limitar a velocitat normal",	/* 155 */
 };
 

@@ -54,6 +54,7 @@ GNU General Public License for more details.
 #include "clockTGDS.h"
 #include "c4.h"
 #include "spritecam.h"
+#include "speedlimit.h"
 
 //struct s_snes SNES;
 //struct s_cfg CFG;
@@ -203,6 +204,7 @@ int initSNESEmpty(bool * firstTime, u32 inApuCacheSamples, bool inApuCacheSample
 	CFG.CamLostReturn = 0;
 	CFG.CamInstant = 0;
 	CFG.WaitVBlank = 0;
+	CFG.SpeedLimit = 1;
 	CFG.YScroll = 0;
 	CFG.Scaled = 0;
 	CFG.LayersConf = 0;
@@ -289,6 +291,9 @@ int go()
 	{
       SNES.V_Count = 0;
       //update_joypads();
+      //reached once per frame, even when a long DMA skips lines
+      if (CFG.SpeedLimit)
+    	  SpeedLimit_endFrame(SNES.NTSC);
 	}
     if (SNES.V_Count < GFX.ScreenHeight) 
     {    
