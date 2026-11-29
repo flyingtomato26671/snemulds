@@ -163,5 +163,26 @@ sint8*  g_snemulds_str_ger[] =
 		"X: height: +/-%d",	/* 153 */
 		"X: height: any",	/* 154 */
 		"Limit to normal speed",	/* 155 */
+		"Anchor sprite priorities",	/* 156 */
+		"[LAYER] priority %d",	/* 157 */
+		"Sprites: %d  left out: %d",	/* 158 */
+		"Not anchored",	/* 159 */
+		"Anchored to group %d",	/* 160 */
+		"LEFT/RIGHT: priority",	/* 161 */
+		"A: change group   Y: move",	/* 162 */
+		"X: leave out sprites",	/* 163 */
+		"Choose a group with A first",	/* 164 */
+		"[LEAVE OUT] priority %d",	/* 165 */
+		"Leave out by: palette",	/* 166 */
+		"Leave out by: graphic",	/* 167 */
+		"Leave out by: position",	/* 168 */
+		"This sprite: included",	/* 169 */
+		"This sprite: left out",	/* 170 */
+		"This sprite: own anchor",	/* 171 */
+		"A would change %d sprites",	/* 172 */
+		"LEFT/RIGHT: sprite  X: kind",	/* 173 */
+		"A: out/in   Y: back",	/* 174 */
+		"List full (24 rules)",	/* 175 */
+		"No sprites here now",	/* 176 */
 };
 

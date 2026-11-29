@@ -163,4 +163,25 @@ sint8*  g_snemulds_str_spa[] =
 		"X: altura: +/-%d",	/* 153 */
 		"X: altura: cualquiera",	/* 154 */
 		"Limitar a velocidad normal",	/* 155 */
+		"Anclar subcapas",	/* 156 */
+		"[SUBCAPA] prioridad %d",	/* 157 */
+		"Sprites: %d  excluidos: %d",	/* 158 */
+		"Sin anclar",	/* 159 */
+		"Anclada en el grupo %d",	/* 160 */
+		"IZQ/DER: elegir subcapa",	/* 161 */
+		"A: cambiar grupo   Y: mover",	/* 162 */
+		"X: excluir sprites",	/* 163 */
+		"Elige antes un grupo con A",	/* 164 */
+		"[EXCLUIR] prioridad %d",	/* 165 */
+		"Excluir por: paleta",	/* 166 */
+		"Excluir por: grafico",	/* 167 */
+		"Excluir por: posicion",	/* 168 */
+		"Este sprite: incluido",	/* 169 */
+		"Este sprite: excluido",	/* 170 */
+		"Este sprite: anclado aparte",	/* 171 */
+		"A cambiaria %d sprites",	/* 172 */
+		"IZQ/DER: sprite  X: tipo",	/* 173 */
+		"A: excluir/incluir  Y: volver",	/* 174 */
+		"Lista llena (24 reglas)",	/* 175 */
+		"No hay sprites aqui ahora",	/* 176 */
 };

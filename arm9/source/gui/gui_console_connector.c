@@ -1266,6 +1266,55 @@ static void printAnchorEditor(int moving, int group, int slot, int count, int fu
 	printf("%s", GUI.string[IDS_ANCHOR_T_END]);
 }
 
+//Anchoring has no effect with scaling: say so and wait. Returns 0 in that case
+static int anchorEditorAllowed()
+{
+	if (CFG.Scaled == 0)
+		return 1;
+	clrscr();
+	printf("----");
+	printf("%s", GUI.string[IDS_CAM_NEEDS_NO_SCALING]);
+	scanKeys();
+	do{
+		IRQWait(1, IRQ_VBLANK);
+		scanKeys();
+	}
+	while (!(keysDown() & KEY_B));
+	return 0;
+}
+
+//Don't let the buttons used in an editor reach the menu or the game
+static void anchorEditorRelease()
+{
+	do{
+		IRQWait(1, IRQ_VBLANK);
+		scanKeys();
+	}
+	while (keysHeld() & (KEY_A | KEY_B | KEY_X | KEY_Y | KEY_L | KEY_R | KEY_START | KEY_LEFT | KEY_RIGHT | KEY_UP | KEY_DOWN));
+}
+
+//Moves a group with the D-pad: one step when pressed, then repeating while held. Returns 1 if moved
+static int anchorEditorMove(int group, int pressed, int held, uint32 *heldFrames)
+{
+	int dx = 0, dy = 0;
+	int dpad = held & (KEY_LEFT|KEY_RIGHT|KEY_UP|KEY_DOWN);
+	if (!dpad)
+		*heldFrames = 0;
+	else
+		(*heldFrames)++;
+	if ((pressed & (KEY_LEFT|KEY_RIGHT|KEY_UP|KEY_DOWN)) || (*heldFrames > 15 && (*heldFrames & 1)))
+	{
+		int step = (held & KEY_R) ? 8 : 1;
+		if (dpad & KEY_LEFT) dx = -step;
+		if (dpad & KEY_RIGHT) dx = step;
+		if (dpad & KEY_UP) dy = -step;
+		if (dpad & KEY_DOWN) dy = step;
+		SpriteAnchor_moveGroup(group, dx, dy);
+		return 1;
+	}
+	return 0;
+}
+
 //Freezes the game and lets the user anchor sprites and move each group around
 static void editAnchoredSprites()
 {
@@ -1276,19 +1325,8 @@ static void editAnchoredSprites()
 	uint16 attr[2];
 	uint32 frame = 0, heldFrames = 0;
 	
-	if (CFG.Scaled != 0)
-	{
-		clrscr();
-		printf("----");
-		printf("%s", GUI.string[IDS_CAM_NEEDS_NO_SCALING]);
-		scanKeys();
-		do{
-			IRQWait(1, IRQ_VBLANK);
-			scanKeys();
-		}
-		while (!(keysDown() & KEY_B));
+	if (!anchorEditorAllowed())
 		return;
-	}
 	
 	backup = Anchors;
 	Anchors.enabled = 1;
@@ -1325,7 +1363,7 @@ static void editAnchoredSprites()
 		}
 		if (pressed & KEY_START)
 		{
-			if (Anchors.count == 0)
+			if (Anchors.count == 0 && !SpriteAnchor_hasLayers())
 				Anchors.enabled = backup.enabled;
 			break;
 		}
@@ -1336,23 +1374,8 @@ static void editAnchoredSprites()
 		}
 		else if (moving)
 		{
-			int dx = 0, dy = 0;
-			int dpad = held & (KEY_LEFT|KEY_RIGHT|KEY_UP|KEY_DOWN);
-			if (!dpad)
-				heldFrames = 0;
-			else
-				heldFrames++;
-			//one step when pressed, then repeat while held
-			if ((pressed & (KEY_LEFT|KEY_RIGHT|KEY_UP|KEY_DOWN)) || (heldFrames > 15 && (heldFrames & 1)))
-			{
-				int step = (held & KEY_R) ? 8 : 1;
-				if (dpad & KEY_LEFT) dx = -step;
-				if (dpad & KEY_RIGHT) dx = step;
-				if (dpad & KEY_UP) dy = -step;
-				if (dpad & KEY_DOWN) dy = step;
-				SpriteAnchor_moveGroup(group, dx, dy);
+			if (anchorEditorMove(group, pressed, held, &heldFrames))
 				redraw = 1;
-			}
 			if (pressed & KEY_X)
 			{
 				SpriteAnchor_moveGroup(group, -Anchors.dx[group], -Anchors.dy[group]);
@@ -1395,12 +1418,287 @@ static void editAnchoredSprites()
 	draw_sprites();
 	GFX.Sprites_table_dirty = 1;
 	
-	//don't let the buttons used here reach the menu or the game
-	do{
-		IRQWait(1, IRQ_VBLANK);
-		scanKeys();
+	anchorEditorRelease();
+}
+
+enum { LAYER_CHOOSE = 0, LAYER_MOVE, LAYER_EXCLUDE };
+
+typedef struct {
+	int mode, layer, type;	//type = kind of exclusion rule
+	int current, count;		//sprite being chosen, and how many the priority has
+	int slots[128];
+	int message;			//string ID of a warning, 0 = none
+} t_layerEditor;
+
+static void printLayerEditor(const t_layerEditor *ed)
+{
+	int group = Anchors.layerGroup[ed->layer]-1;
+	clrscr();
+	printf("----");
+	if (ed->mode == LAYER_MOVE)
+	{
+		printf(GUI.string[IDS_ANCHOR_T_MOVE], group+1);
+		printf(GUI.string[IDS_ANCHOR_T_OFFSET], Anchors.dx[group], Anchors.dy[group]);
+		printf("%s", GUI.string[IDS_ANCHOR_T_DPAD]);
+		printf("%s", GUI.string[IDS_ANCHOR_T_RESET]);
 	}
-	while (keysHeld() & (KEY_A | KEY_B | KEY_X | KEY_Y | KEY_L | KEY_R | KEY_START | KEY_LEFT | KEY_RIGHT | KEY_UP | KEY_DOWN));
+	else if (ed->mode == LAYER_CHOOSE)
+	{
+		int i, excluded = 0;
+		for (i = 0; i < ed->count; i++)
+			excluded += SpriteAnchor_isExcluded(ed->slots[i]);
+		printf(GUI.string[IDS_LA_T_LAYER], ed->layer);
+		printf(GUI.string[IDS_LA_T_COUNT], ed->count, excluded);
+		if (group < 0)
+			printf("%s", GUI.string[IDS_LA_T_NOT_ANCHORED]);
+		else
+		{
+			printf(GUI.string[IDS_LA_T_IN_GROUP], group+1);
+			printf(GUI.string[IDS_ANCHOR_T_OFFSET], Anchors.dx[group], Anchors.dy[group]);
+		}
+		if (ed->message)
+			printf("%s", GUI.string[ed->message]);
+		printf("%s", GUI.string[IDS_LA_T_PICK]);
+		printf("%s", GUI.string[IDS_LA_T_ASSIGN]);
+		printf("%s", GUI.string[IDS_LA_T_EXCLUDE]);
+	}
+	else
+	{
+		printf(GUI.string[IDS_LA_T_EXCLUDING], ed->layer);
+		printf("%s", GUI.string[IDS_LA_T_BY_PALETTE+ed->type]);
+		if (ed->count == 0)
+			printf("%s", GUI.string[IDS_LA_T_EMPTY]);
+		else
+		{
+			int slot = ed->slots[ed->current];
+			int affected[128];
+			if (SpriteAnchor_getGroup(slot) >= 0)
+				printf("%s", GUI.string[IDS_LA_T_OWN_ANCHOR]);
+			else if (SpriteAnchor_isExcluded(slot))
+				printf("%s", GUI.string[IDS_LA_T_OUT]);
+			else
+				printf("%s", GUI.string[IDS_LA_T_IN]);
+			printf(GUI.string[IDS_LA_T_AFFECTS], SpriteAnchor_listAffected(slot, ed->type, ed->layer, affected));
+		}
+		if (ed->message)
+			printf("%s", GUI.string[ed->message]);
+		printf("%s", GUI.string[IDS_LA_T_SPRITE_TYPE]);
+		printf("%s", GUI.string[IDS_LA_T_TOGGLE]);
+	}
+	printf("%s", GUI.string[IDS_ANCHOR_T_END]);
+}
+
+//Hides sprites for the blinking preview, remembering what was in OAM
+static void blinkSprites(const int *slots, int count, uint16 *saved)
+{
+	int i;
+	for (i = 0; i < count; i++)
+	{
+		saved[i] = OAM[slots[i]*4];
+		OAM[slots[i]*4] = (saved[i] & ~0x0300) | 0x0200;
+	}
+}
+
+static void unblinkSprites(const int *slots, int count, const uint16 *saved)
+{
+	int i;
+	for (i = 0; i < count; i++)
+		OAM[slots[i]*4] = saved[i];
+}
+
+//Freezes the game and lets the user anchor whole sprite priorities, leaving out some sprites
+static void editAnchoredLayers()
+{
+	static t_anchorSettings backup;
+	static t_layerEditor ed;
+	static int blinking[128];
+	static uint16 saved[128];
+	int blinkCount = 0;
+	int shown = -1; //OAM slot whose attributes were changed by showCandidate()
+	uint16 attr[2];
+	int redraw = 1, reload = 1, i;
+	uint32 frame = 0, heldFrames = 0;
+	
+	if (!anchorEditorAllowed())
+		return;
+	
+	backup = Anchors;
+	Anchors.enabled = 1;
+	memset(&ed, 0, sizeof(ed));
+	//start on the first priority with sprites, preferring the ones already anchored
+	for (i = ANCHOR_LAYERS-1; i >= 0; i--)
+	{
+		if (SpriteAnchor_listLayer(i, ed.slots) > 0)
+			ed.layer = i;
+	}
+	for (i = ANCHOR_LAYERS-1; i >= 0; i--)
+	{
+		if (Anchors.layerGroup[i])
+			ed.layer = i;
+	}
+	
+	scanKeys();
+	while (1)
+	{
+		int pressed, held;
+		IRQWait(1, IRQ_VBLANK);
+		
+		//restore what the preview changed, newest first, before anything else touches OAM
+		unblinkSprites(blinking, blinkCount, saved);
+		blinkCount = 0;
+		if (shown >= 0)
+		{
+			OAM[shown*4] = attr[0];
+			OAM[shown*4+1] = attr[1];
+			shown = -1;
+		}
+		if (reload)
+		{
+			ed.count = SpriteAnchor_listLayer(ed.layer, ed.slots);
+			ed.current = 0;
+			reload = 0;
+			redraw = 1;
+		}
+		if (redraw)
+		{
+			draw_sprites(); //preview of the anchored sprites
+			printLayerEditor(&ed);
+			redraw = 0;
+		}
+		
+		scanKeys();
+		pressed = keysDown();
+		held = keysHeld();
+		
+		if (pressed & KEY_B)
+		{
+			Anchors = backup; //cancel
+			break;
+		}
+		if (pressed & KEY_START)
+		{
+			if (Anchors.count == 0 && !SpriteAnchor_hasLayers())
+				Anchors.enabled = backup.enabled;
+			break;
+		}
+		if (pressed)
+		{
+			ed.message = 0;
+			frame = 0;
+		}
+		
+		if (ed.mode == LAYER_MOVE)
+		{
+			int group = Anchors.layerGroup[ed.layer]-1;
+			if (pressed & KEY_Y)
+			{
+				ed.mode = LAYER_CHOOSE;
+				redraw = 1;
+			}
+			else if (pressed & KEY_X)
+			{
+				SpriteAnchor_moveGroup(group, -Anchors.dx[group], -Anchors.dy[group]);
+				redraw = 1;
+			}
+			else if (anchorEditorMove(group, pressed, held, &heldFrames))
+				redraw = 1;
+		}
+		else if (ed.mode == LAYER_CHOOSE)
+		{
+			if (pressed & (KEY_LEFT | KEY_RIGHT))
+			{
+				ed.layer = (ed.layer + ((pressed & KEY_RIGHT) ? 1 : ANCHOR_LAYERS-1)) % ANCHOR_LAYERS;
+				reload = 1;
+			}
+			else if (pressed & KEY_A)
+			{
+				SpriteAnchor_nextLayerGroup(ed.layer);
+				redraw = 1;
+			}
+			else if (pressed & KEY_Y)
+			{
+				if (Anchors.layerGroup[ed.layer])
+				{
+					ed.mode = LAYER_MOVE;
+					heldFrames = 0;
+				}
+				else
+					ed.message = IDS_LA_T_NEEDS_GROUP;
+				redraw = 1;
+			}
+			else if (pressed & KEY_X)
+			{
+				ed.mode = LAYER_EXCLUDE;
+				reload = 1;
+			}
+		}
+		else
+		{
+			if (pressed & KEY_Y)
+			{
+				ed.mode = LAYER_CHOOSE;
+				redraw = 1;
+			}
+			else if (ed.count > 0 && (pressed & (KEY_LEFT | KEY_RIGHT)))
+			{
+				ed.current = (ed.current + ((pressed & KEY_RIGHT) ? 1 : ed.count-1)) % ed.count;
+				redraw = 1;
+			}
+			else if (pressed & KEY_X)
+			{
+				ed.type = (ed.type+1) % EXCLUDE_TYPES;
+				redraw = 1;
+			}
+			else if (ed.count > 0 && (pressed & KEY_A))
+			{
+				if (!SpriteAnchor_toggleExclusion(ed.slots[ed.current], ed.type))
+					ed.message = IDS_LA_T_FULL;
+				redraw = 1;
+			}
+		}
+		
+		//blinking preview, not while moving so the result can be seen
+		if (!redraw && !reload && ed.mode != LAYER_MOVE && ed.count > 0)
+		{
+			int hide = (frame & 8) != 0;
+			if (ed.mode == LAYER_CHOOSE)
+			{
+				//the sprites of the priority, without the excluded ones
+				if (hide)
+				{
+					for (i = 0; i < ed.count; i++)
+					{
+						if (!SpriteAnchor_isExcluded(ed.slots[i]))
+							blinking[blinkCount++] = ed.slots[i];
+					}
+					blinkSprites(blinking, blinkCount, saved);
+				}
+			}
+			else
+			{
+				//the chosen sprite, shown even if outside the screen, and all which would change with it
+				int slot = ed.slots[ed.current];
+				shown = slot;
+				showCandidate(slot, hide, attr);
+				if (hide)
+				{
+					int affected[128];
+					int n = SpriteAnchor_listAffected(slot, ed.type, ed.layer, affected);
+					for (i = 0; i < n; i++)
+					{
+						if (affected[i] != slot)
+							blinking[blinkCount++] = affected[i];
+					}
+					blinkSprites(blinking, blinkCount, saved);
+				}
+			}
+			frame++;
+		}
+	}
+	
+	draw_sprites();
+	GFX.Sprites_table_dirty = 1;
+	anchorEditorRelease();
 }
 
 //Opens the anchored sprites menu again, to refresh its check button and counter
@@ -1425,11 +1723,15 @@ int AnchorOptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
 			editAnchoredSprites();
 			showAnchorMenu();
 			return 1;
-		case 1:
+		case 1: // anchor whole sprite priorities
+			editAnchoredLayers();
+			showAnchorMenu();
+			return 1;
+		case 2:
 			Anchors.enabled = (int)arg >> 24;
 			GFX.Sprites_table_dirty = 1;
 			return 1;
-		case 2: // remove all
+		case 3: // remove all
 			SpriteAnchor_clear();
 			showAnchorMenu();
 			return 1;
@@ -1461,23 +1763,25 @@ int AnchorOptionsHandler(t_GUIZone *zone, int msg, int param, void *arg){
 t_GUIScreen *buildAnchorMenu(){
 	t_GUIScreen *scr = GUI_newScreen(12);
 	
-	GUI_setZone   (scr, 3, 0, 0, 256, 24); // Title zone
-	GUI_linkObject(scr, 3, (void *)IDS_ANCHOR_MENU, GUIStatic_handler);
+	GUI_setZone   (scr, 7, 0, 0, 256, 24); // Title zone
+	GUI_linkObject(scr, 7, (void *)IDS_ANCHOR_MENU, GUIStatic_handler);
 	
-	GUI_setZone   (scr, 0, 4, 30, 252, 30+24); // Edit button
+	GUI_setZone   (scr, 0, 4, 28, 252, 28+22); // Edit sprites button
 	GUI_linkObject(scr, 0, GUI_PARAM(IDS_ANCHOR_EDIT), GUIStrButton_handler);
-	GUI_setZone   (scr, 4, 0, 62, 256, 62+16); // Number of anchored sprites
+	GUI_setZone   (scr, 1, 4, 54, 252, 54+22); // Edit priorities button
+	GUI_linkObject(scr, 1, GUI_PARAM(IDS_LAYER_ANCHOR_EDIT), GUIStrButton_handler);
+	GUI_setZone   (scr, 4, 0, 80, 256, 80+16); // Number of anchored sprites
 	GUI_linkObject(scr, 4, GUI_STATIC_LEFT(IDS_ANCHOR_COUNT, Anchors.count), GUIStaticEx_handler);
 	
-	GUI_setZone   (scr, 1, 4, 86, 20, 86+16); // Enable check button
-	GUI_linkObject(scr, 1, GUI_CHOICE(IDS_CHECK, 2, Anchors.enabled), GUIChoiceButton_handler);
-	GUI_setZone   (scr, 5, 24, 86, 256, 86+16);
+	GUI_setZone   (scr, 2, 4, 100, 20, 100+16); // Enable check button
+	GUI_linkObject(scr, 2, GUI_CHOICE(IDS_CHECK, 2, Anchors.enabled), GUIChoiceButton_handler);
+	GUI_setZone   (scr, 5, 24, 100, 256, 100+16);
 	GUI_linkObject(scr, 5, GUI_STATIC_LEFT(IDS_ANCHOR_ENABLE, 0), GUIStaticEx_handler);
 	
-	GUI_setZone   (scr, 2, 4, 112, 252, 112+20); // Remove all button
-	GUI_linkObject(scr, 2, GUI_PARAM(IDS_ANCHOR_CLEAR), GUIStrButton_handler);
+	GUI_setZone   (scr, 3, 4, 122, 252, 122+20); // Remove all button
+	GUI_linkObject(scr, 3, GUI_PARAM(IDS_ANCHOR_CLEAR), GUIStrButton_handler);
 	
-	GUI_setZone   (scr, 6, 0, 142, 256, 142+16);
+	GUI_setZone   (scr, 6, 0, 150, 256, 150+16);
 	GUI_linkObject(scr, 6, GUI_STATIC_LEFT(IDS_ANCHOR_NOTE, 0), GUIStaticEx_handler);
 	
 	GUI_setZone(scr, 10, 0, 192-20, 0+88, 192);
@@ -1489,7 +1793,7 @@ t_GUIScreen *buildAnchorMenu(){
 		scr->zones[i].font = &smallfont_7_font;
 		scr->zones[i].keymask = KEY_A;
 	}
-	scr->zones[3].font = &trebuchet_9_font;
+	scr->zones[7].font = &trebuchet_9_font;
 	for (i = 10; i < 12; i++)
 	{
 		scr->zones[i].font = &trebuchet_9_font;		
@@ -1499,7 +1803,7 @@ t_GUIScreen *buildAnchorMenu(){
 	GUI_linkStrButton(scr, 10, IDS_OK, KEY_X);
 	GUI_linkStrButton(scr, 11, IDS_SAVE, KEY_Y);
 	
-	scr->last_focus = 2;
+	scr->last_focus = 3;
 	scr->incr_focus = 1;
 	scr->flags = GUI_HANDLE_JOYPAD;	
 	

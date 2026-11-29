@@ -130,6 +130,27 @@ GNU General Public License for more details.
 #define IDS_ANCHOR_T_RANGE_PIXELS	153
 #define IDS_ANCHOR_T_RANGE_ANY	154
 #define IDS_SPEED_LIMIT	155
+#define IDS_LAYER_ANCHOR_EDIT	156
+#define IDS_LA_T_LAYER	157
+#define IDS_LA_T_COUNT	158
+#define IDS_LA_T_NOT_ANCHORED	159
+#define IDS_LA_T_IN_GROUP	160
+#define IDS_LA_T_PICK	161
+#define IDS_LA_T_ASSIGN	162
+#define IDS_LA_T_EXCLUDE	163
+#define IDS_LA_T_NEEDS_GROUP	164
+#define IDS_LA_T_EXCLUDING	165
+#define IDS_LA_T_BY_PALETTE	166
+#define IDS_LA_T_BY_GRAPHIC	167
+#define IDS_LA_T_BY_POSITION	168
+#define IDS_LA_T_IN	169
+#define IDS_LA_T_OUT	170
+#define IDS_LA_T_OWN_ANCHOR	171
+#define IDS_LA_T_AFFECTS	172
+#define IDS_LA_T_SPRITE_TYPE	173
+#define IDS_LA_T_TOGGLE	174
+#define IDS_LA_T_FULL	175
+#define IDS_LA_T_EMPTY	176
 
 #ifdef __cplusplus
 extern "C" {

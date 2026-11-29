@@ -18,7 +18,7 @@
 #include "gamecfg.h"
 #include "idleloop.h"
 
-#define GAMECFG_MAX_SIZE	2560
+#define GAMECFG_MAX_SIZE	3584
 
 extern int _offsetY_tab[4];
 extern void PPU_ChangeLayerConf(int i);
@@ -56,6 +56,10 @@ static const t_gameKey gameKeys[] = {
 	KEY("AnchorGroup2Range", anchors.vrange[1], 0, ANCHOR_RANGES-1),
 	KEY("AnchorGroup3Range", anchors.vrange[2], 0, ANCHOR_RANGES-1),
 	KEY("AnchorGroup4Range", anchors.vrange[3], 0, ANCHOR_RANGES-1),
+	KEY("AnchorPriority0Group", anchors.layerGroup[0], 0, ANCHOR_GROUPS),
+	KEY("AnchorPriority1Group", anchors.layerGroup[1], 0, ANCHOR_GROUPS),
+	KEY("AnchorPriority2Group", anchors.layerGroup[2], 0, ANCHOR_GROUPS),
+	KEY("AnchorPriority3Group", anchors.layerGroup[3], 0, ANCHOR_GROUPS),
 	KEY("CamFollow", cam.follow, 0, 1),
 	KEY("CamHasSprite", cam.hasSprite, 0, 1),
 	KEY("CamSlot", cam.slot, 0, 127),
@@ -215,6 +219,11 @@ int GameCfg_save()
 		const t_anchor *a = &s.anchors.list[i]; //group,x,y,size,palette
 		len += sprintf(text+len, "Anchor=%d,%d,%d,%d,%d\n", a->group, a->x, a->y, a->size, a->palette);
 	}
+	for (i = 0; i < s.anchors.excludedCount && len < GAMECFG_MAX_SIZE-40; i++)
+	{
+		const t_exclusion *e = &s.anchors.excluded[i]; //type,x,y,tile,size,palette
+		len += sprintf(text+len, "Exclude=%d,%d,%d,%d,%d,%d\n", e->type, e->x, e->y, e->tile, e->size, e->palette);
+	}
 	
 	FS_saveFileFatFS(path, text, len, false);
 	
@@ -233,23 +242,32 @@ void GameCfg_startupModeEnabled()
 	previous[KEY_MACRO] = 1;
 }
 
+//Reads "count" comma separated numbers within their limits, returns 0 if the text is not valid
+static int GameCfg_parseList(const char *text, int *v, const int *min, const int *max, int count)
+{
+	int i;
+	for (i = 0; i < count; i++)
+	{
+		char *numberEnd;
+		long n = strtol(text, &numberEnd, 10);
+		if (numberEnd == text || n < min[i] || n > max[i] || (i < count-1 && *numberEnd != ','))
+			return 0;
+		v[i] = n;
+		text = numberEnd+1;
+	}
+	return 1;
+}
+
 //Adds an anchored sprite from "group,x,y,size,palette", ignoring invalid ones
 static void GameCfg_parseAnchor(const char *text, t_anchorSettings *anchors)
 {
 	static const int min[5] = { 0, -64, -64, 8, 0 };
 	static const int max[5] = { ANCHOR_GROUPS-1, 255, 255, 64, 7 };
-	int v[5], i;
+	int v[5];
 	t_anchor *a;
 	
-	for (i = 0; i < 5; i++)
-	{
-		char *numberEnd;
-		long n = strtol(text, &numberEnd, 10);
-		if (numberEnd == text || n < min[i] || n > max[i] || (i < 4 && *numberEnd != ','))
-			return;
-		v[i] = n;
-		text = numberEnd+1;
-	}
+	if (!GameCfg_parseList(text, v, min, max, 5))
+		return;
 	if (anchors->count >= ANCHOR_MAX)
 		return;
 	a = &anchors->list[anchors->count++];
@@ -261,6 +279,26 @@ static void GameCfg_parseAnchor(const char *text, t_anchorSettings *anchors)
 	a->unused = 0;
 }
 
+//Adds an exclusion rule from "type,x,y,tile,size,palette", ignoring invalid ones
+static void GameCfg_parseExclusion(const char *text, t_anchorSettings *anchors)
+{
+	static const int min[6] = { 0, -64, -64, 0, 8, 0 };
+	static const int max[6] = { EXCLUDE_TYPES-1, 255, 255, 511, 64, 7 };
+	int v[6];
+	t_exclusion *e;
+	
+	if (!GameCfg_parseList(text, v, min, max, 6) || anchors->excludedCount >= EXCLUDE_MAX)
+		return;
+	e = &anchors->excluded[anchors->excludedCount++];
+	e->type = v[0];
+	e->x = v[1];
+	e->y = v[2];
+	e->tile = v[3];
+	e->size = v[4];
+	e->palette = v[5];
+	e->unused = 0;
+}
+
 //Overrides in s the settings found in the text. Returns a bit mask of the first 32 keys found
 static unsigned int GameCfg_parse(char *text, t_gameSettings *s)
 {
@@ -268,12 +306,16 @@ static unsigned int GameCfg_parse(char *text, t_gameSettings *s)
 	char *line = text;
 	s->anchors.count = 0;
 	memset(s->anchors.list, 0, sizeof(s->anchors.list));
+	s->anchors.excludedCount = 0;
+	memset(s->anchors.excluded, 0, sizeof(s->anchors.excluded));
 	while (*line)
 	{
 		char *end = line + strcspn(line, "\r\n");
 		char *equal = memchr(line, '=', end-line);
 		if (strncmp(line, "Anchor=", 7) == 0)
 			GameCfg_parseAnchor(line+7, &s->anchors);
+		else if (strncmp(line, "Exclude=", 8) == 0)
+			GameCfg_parseExclusion(line+8, &s->anchors);
 		else if (equal != NULL && line[0] != '#')
 		{
 			int i;

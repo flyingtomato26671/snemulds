@@ -163,5 +163,26 @@ sint8*  g_snemulds_str_cat[] =
 		"X: alcada: +/-%d",	/* 153 */
 		"X: alcada: qualsevol",	/* 154 */
 		"Limitar a velocitat normal",	/* 155 */
+		"Ancorar subcapes",	/* 156 */
+		"[SUBCAPA] prioritat %d",	/* 157 */
+		"Sprites: %d  exclosos: %d",	/* 158 */
+		"Sense ancorar",	/* 159 */
+		"Ancorada al grup %d",	/* 160 */
+		"ESQ/DRE: triar subcapa",	/* 161 */
+		"A: canviar grup   Y: moure",	/* 162 */
+		"X: excloure sprites",	/* 163 */
+		"Tria abans un grup amb A",	/* 164 */
+		"[EXCLOURE] prioritat %d",	/* 165 */
+		"Excloure per: paleta",	/* 166 */
+		"Excloure per: grafic",	/* 167 */
+		"Excloure per: posicio",	/* 168 */
+		"Aquest sprite: inclos",	/* 169 */
+		"Aquest sprite: exclos",	/* 170 */
+		"Aquest sprite: ancorat a part",	/* 171 */
+		"A canviaria %d sprites",	/* 172 */
+		"ESQ/DRE: sprite  X: tipus",	/* 173 */
+		"A: excloure/incloure  Y: enrere",	/* 174 */
+		"Llista plena (24 regles)",	/* 175 */
+		"No hi ha sprites aqui ara",	/* 176 */
 };
 
